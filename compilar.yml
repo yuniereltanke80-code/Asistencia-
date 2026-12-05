@@ -1,4 +1,4 @@
-name: Compilar APK
+name: ..github/workflows/compilar yml
 on:
   push:
     branches: [main]
