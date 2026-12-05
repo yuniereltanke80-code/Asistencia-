@@ -1,4 +1,4 @@
-name: ..github/workflows/compilar yml
+name: Compilar APK
 on:
   push:
     branches: [main]
@@ -200,7 +200,7 @@ jobs:
           npm install
           cp node_modules/xlsx/dist/xlsx.full.min.js www/lib/
           cp node_modules/mammoth/mammoth.browser.min.js www/lib/
-          cp node_modules/docx/build/index.js www/lib/docx.js
+          cp node_modules/docx/build/index.iife.js www/lib/docx.js
           cp node_modules/tesseract.js/dist/tesseract.min.js www/lib/
           cp node_modules/tesseract.js/dist/worker.min.js www/lib/
           cp node_modules/tesseract.js-core/tesseract-core*.js www/lib/core/
