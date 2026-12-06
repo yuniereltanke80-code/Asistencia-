@@ -1,4 +1,4 @@
-name:.github/workflows/compilar.yml
+name:github/workflows/compilar.yml
 on:
   push:
     branches: [main]
