@@ -20199,7 +20199,7 @@ function render(){
  $('#bk').style.display=gid?'':'none';
  const A=$('#app');
  if(!gid){$('#ti').textContent='Mis grupos';
-  A.innerHTML=D.g.map(g=>`<div class="card row" onclick="gid='${g.id}';tab='l';render()"><div><b>${esc(g.name)}</b><div class="m">${g.s.length} estudiantes</div></div><span>›</span></div>`).join('')||'<p class="m">Aún no tienes grupos.</p>'
+  A.innerHTML=(D.g.map(g=>`<div class="card row" onclick="gid='${g.id}';tab='l';render()"><div><b>${esc(g.name)}</b><div class="m">${g.s.length} estudiantes</div></div><span>›</span></div>`).join('')||'<p class="m">Aún no tienes grupos.</p>')
   +'<button onclick="addG()">+ Nuevo grupo</button>';return}
  const g=cur();$('#ti').textContent=g.name;
  const T=(k,n)=>`<button class="${tab==k?'on':''}" onclick="tab='${k}';render()">${n}</button>`;
