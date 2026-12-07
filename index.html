@@ -22,7 +22,7 @@ input,select,textarea{font:inherit;color:var(--t);background:var(--c);border:1px
 .tabs{display:flex;gap:6px;margin-bottom:10px}.tabs button{flex:1;background:var(--c);color:var(--t);border:1px solid var(--b)}.tabs .on{background:var(--p);color:#fff}
 .row{display:flex;align-items:center;gap:8px;justify-content:space-between;flex-wrap:wrap}
 .st{display:flex;gap:4px}.st button{padding:7px 11px;background:var(--c);color:var(--t);border:1px solid var(--b)}
-.st .P.on{background:var(--ok);color:#fff}.st .A.on{background:var(--no);color:#fff}.st .T.on{background:var(--w);color:#fff}.st .J.on{background:var(--j);color:#fff}
+.st .q.on{background:var(--p);color:#fff}.tabs button{padding:9px 4px;font-size:13px}.st .P.on{background:var(--ok);color:#fff}.st .A.on{background:var(--no);color:#fff}.st .T.on{background:var(--w);color:#fff}.st .J.on{background:var(--j);color:#fff}
 .n{width:64px;text-align:center}
 .tw{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:13px}th,td{border:1px solid var(--b);padding:6px 8px;text-align:center;white-space:nowrap}td:first-child,th:first-child{text-align:left}th{background:var(--bg)}
 .m{color:var(--m);font-size:13px}.g{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
@@ -20187,13 +20187,14 @@ var __async = (__this, __arguments, generator) => {
 </script>
 <script>
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-let D=JSON.parse(localStorage.getItem('asist')||'{"g":[],"r":{}}');
+let D=JSON.parse(localStorage.getItem('asist')||'{"g":[],"r":{}}');D.e=D.e||{};
+(function(){let ch=0;Object.keys(D.r).forEach(g=>Object.keys(D.r[g]).forEach(d=>{const sc={};Object.keys(D.r[g][d]).forEach(s=>{const x=D.r[g][d][s];if(x&&x.n!=null){sc[s]=x.n;ch=1}if(x)delete x.n});if(Object.keys(sc).length)(D.e[g]=D.e[g]||[]).push({id:Math.random().toString(36).slice(2,9),date:d,topic:'Evaluación (sin tema)',sc})}));if(ch)localStorage.setItem('asist',JSON.stringify(D))})();
 const save=()=>localStorage.setItem('asist',JSON.stringify(D)),uid=()=>Math.random().toString(36).slice(2,9);
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
-let gid=null,tab='l',date=today(),per='m',who='all',view='res',draft=null;
+let gid=null,tab='l',date=today(),per='m',who='all',view='res',draft=null,ev=null;
 const cur=()=>D.g.find(g=>g.id===gid);
 const rec=(s,d)=>((D.r[gid]||{})[d]||{})[s];
-function setR(s,k,v){const R=D.r[gid]=D.r[gid]||{},x=(R[date]=R[date]||{});x[s]=x[s]||{a:null,n:null};x[s][k]=v;save()}
+function setR(s,k,v){const R=D.r[gid]=D.r[gid]||{},x=(R[date]=R[date]||{});x[s]=x[s]||{a:null,q:null};x[s][k]=v;save()}
 
 function render(){
  $('#bk').style.display=gid?'':'none';
@@ -20203,12 +20204,12 @@ function render(){
   +'<button onclick="addG()">+ Nuevo grupo</button>';return}
  const g=cur();$('#ti').textContent=g.name;
  const T=(k,n)=>`<button class="${tab==k?'on':''}" onclick="tab='${k}';render()">${n}</button>`;
- let h=`<div class="tabs">${T('l','Pasar lista')}${T('e','Estudiantes')}${T('r','Reportes')}</div>`;
- if(tab=='e')h+=tE(g);else if(tab=='l')h+=tL(g);else h+=tR(g);
+ let h=`<div class="tabs">${T('l','Asistencia')}${T('v','Evaluaciones')}${T('e','Estudiantes')}${T('r','Reportes')}</div>`;
+ if(tab=='e')h+=tE(g);else if(tab=='l')h+=tL(g);else if(tab=='v')h+=tV(g);else h+=tR(g);
  A.innerHTML=h;
 }
 function addG(){const n=prompt('Nombre del grupo (ej. 10mo A)');if(n&&n.trim()){D.g.push({id:uid(),name:n.trim(),s:[]});save();render()}}
-function delG(){if(confirm('¿Eliminar el grupo y todos sus registros?')){D.g=D.g.filter(x=>x.id!=gid);delete D.r[gid];save();gid=null;render()}}
+function delG(){if(confirm('¿Eliminar el grupo y todos sus registros?')){D.g=D.g.filter(x=>x.id!=gid);delete D.r[gid];delete D.e[gid];save();gid=null;render()}}
 function renG(){const n=prompt('Nuevo nombre',cur().name);if(n&&n.trim()){cur().name=n.trim();save();render()}}
 
 /* ---- Estudiantes ---- */
@@ -20219,7 +20220,7 @@ function tE(g){
  ${g.s.map((s,i)=>`<div class="card row"><span>${i+1}. ${esc(s.n)}</span><button class="d" onclick="delS('${s.id}')">✕</button></div>`).join('')}
  <div class="g"><button class="s" onclick="renG()">Renombrar grupo</button><button class="d" onclick="delG()">Eliminar grupo</button></div>`}
 function addS(){const v=$('#nn').value.trim();if(v){cur().s.push({id:uid(),n:v});save();render()}}
-function delS(id){if(confirm('¿Eliminar estudiante y sus registros?')){const g=cur();g.s=g.s.filter(s=>s.id!=id);Object.values(D.r[gid]||{}).forEach(d=>delete d[id]);save();render()}}
+function delS(id){if(confirm('¿Eliminar estudiante y sus registros?')){const g=cur();g.s=g.s.filter(s=>s.id!=id);Object.values(D.r[gid]||{}).forEach(d=>delete d[id]);(D.e[gid]||[]).forEach(e=>delete e.sc[id]);save();render()}}
 function okDraft(){const g=cur(),L=$('#dr').value.split('\n').map(x=>x.trim()).filter(Boolean);
  L.forEach(n=>{if(!g.s.some(s=>s.n.toLowerCase()==n.toLowerCase()))g.s.push({id:uid(),n})});
  g.s.sort((a,b)=>a.n.localeCompare(b.n,'es'));draft=null;save();render()}
@@ -20243,41 +20244,74 @@ async function imp(f){if(!f)return;const st=m=>{const e=$('#stt');if(e)e.textCon
   draft=clean(L).join('\n');render();
  }catch(e){st('Error: '+e.message)}}
 
-/* ---- Pasar lista ---- */
+/* ---- Asistencia + evaluación cualitativa ---- */
+const QL={E:'Excelente',B:'Bien',R:'Regular',M:'Mal'};
 function tL(g){
  const cnt={P:0,A:0,T:0,J:0};g.s.forEach(s=>{const x=rec(s.id,date);if(x&&x.a)cnt[x.a]++});
  return `<div class="card"><div class="row"><input type="date" value="${date}" onchange="date=this.value||today();render()"><button class="s" onclick="allP()">Todos presentes</button></div>
  <div class="m" style="margin-top:6px">Presentes ${cnt.P} · Ausentes ${cnt.A} · Tarde ${cnt.T} · Justif. ${cnt.J}</div></div>`+
- (g.s.map(s=>{const x=rec(s.id,date)||{};return `<div class="card"><div class="row"><b>${esc(s.n)}</b><input class="n" type="number" min="0" max="100" inputmode="numeric" placeholder="0-100" value="${x.n??''}" onchange="nota('${s.id}',this)"></div>
- <div class="st" style="margin-top:8px">${['P','A','T','J'].map(k=>`<button class="${k} ${x.a==k?'on':''}" onclick="est('${s.id}','${k}')">${k}</button>`).join('')}</div></div>`}).join('')||'<p class="m">Añade estudiantes primero.</p>')+
- '<p class="m">P=Presente · A=Ausente · T=Tarde · J=Justificado</p>'}
+ (g.s.map(s=>{const x=rec(s.id,date)||{};return `<div class="card"><b>${esc(s.n)}</b>
+ <div class="st" style="margin-top:8px">${['P','A','T','J'].map(k=>`<button class="${k} ${x.a==k?'on':''}" onclick="est('${s.id}','${k}')">${k}</button>`).join('')}</div>
+ <div class="st" style="margin-top:6px"><span class="m" style="align-self:center;margin-right:4px">Evaluación:</span>${Object.keys(QL).map(k=>`<button class="q ${x.q==k?'on':''}" onclick="cual('${s.id}','${k}')">${k}</button>`).join('')}</div></div>`}).join('')||'<p class="m">Añade estudiantes primero.</p>')+
+ '<p class="m">Asistencia: P=Presente · A=Ausente · T=Tarde · J=Justificado<br>Evaluación cualitativa: E=Excelente · B=Bien · R=Regular · M=Mal</p>'}
 function est(s,k){const x=rec(s,date);setR(s,'a',x&&x.a==k?null:k);render()}
-function nota(s,el){let v=el.value===''?null:Math.max(0,Math.min(100,Math.round(+el.value)));el.value=v??'';setR(s,'n',v)}
+function cual(s,k){const x=rec(s,date);setR(s,'q',x&&x.q==k?null:k);render()}
 function allP(){cur().s.forEach(s=>{const x=rec(s.id,date);if(!x||!x.a)setR(s.id,'a','P')});render()}
 
+/* ---- Evaluaciones (tema + nota 0-100) ---- */
+const tr=v=>(Math.trunc(v*10+1e-9)/10).toFixed(1),avg=a=>a.length?tr(a.reduce((x,y)=>x+y,0)/a.length):'';
+const fd=d=>d.slice(8)+'/'+d.slice(5,7);
+const evs=()=>D.e[gid]=D.e[gid]||[];
+function tV(g){
+ const e=evs().find(x=>x.id===ev);if(!e)ev=null;
+ if(e){return `<div class="card"><b>${esc(e.topic)}</b><div class="row" style="margin-top:8px"><input type="date" value="${e.date}" onchange="e_date('${e.id}',this.value)"><span class="m">Promedio: ${avg(Object.values(e.sc))||'—'}</span></div>
+ <div class="g" style="margin:8px 0 0"><button class="s" onclick="ev=null;render()">← Evaluaciones</button><button class="s" onclick="e_ren('${e.id}')">Cambiar tema</button><button class="d" onclick="e_del('${e.id}')">Eliminar</button></div></div>`+
+ g.s.map(s=>`<div class="card row"><b>${esc(s.n)}</b><input class="n" type="number" min="0" max="100" inputmode="numeric" placeholder="0-100" value="${e.sc[s.id]??''}" onchange="e_nota('${e.id}','${s.id}',this)"></div>`).join('')+'<p class="m">Nota de 0 a 100. Déjala vacía si el estudiante no fue evaluado.</p>'}
+ const L=evs().slice().sort((a,b)=>b.date.localeCompare(a.date));
+ return `<div class="card"><div class="row"><input type="date" value="${date}" onchange="date=this.value||today();render()"><button onclick="newE()">+ Nueva evaluación</button></div><div class="m" style="margin-top:6px">Primero escribes el tema; luego pones la nota de cada estudiante.</div></div>`+
+ (L.map(e=>`<div class="card row" onclick="ev='${e.id}';render()"><div><b>${esc(e.topic)}</b><div class="m">${fd(e.date)}/${e.date.slice(0,4)} · ${Object.keys(e.sc).length} notas · Prom. ${avg(Object.values(e.sc))||'—'}</div></div><span>›</span></div>`).join('')||'<p class="m">Aún no hay evaluaciones.</p>')}
+function newE(){const t=prompt('Tema de la evaluación');if(!t||!t.trim())return;const e={id:uid(),date,topic:t.trim(),sc:{}};evs().push(e);ev=e.id;save();render()}
+function e_ren(id){const e=evs().find(x=>x.id===id),t=prompt('Tema de la evaluación',e.topic);if(t&&t.trim()){e.topic=t.trim();save();render()}}
+function e_del(id){if(confirm('¿Eliminar esta evaluación y sus notas?')){D.e[gid]=evs().filter(x=>x.id!==id);ev=null;save();render()}}
+function e_date(id,v){if(v){evs().find(x=>x.id===id).date=v;save()}}
+function e_nota(id,s,el){const e=evs().find(x=>x.id===id);if(el.value===''){delete e.sc[s]}else{const v=Math.max(0,Math.min(100,Math.round(+el.value)));el.value=v;e.sc[s]=v}save()}
+
 /* ---- Reportes ---- */
+const MES=['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+function rango(){const y=+date.slice(0,4),m=+date.slice(5,7);
+ if(per=='d')return[date,date,'Día '+fd(date)+'/'+y];
+ if(per=='m'){const p=date.slice(0,7);return[p+'-01',p+'-31','Mes '+MES[m-1]+' '+y]}
+ const s=m>=9?y:y-1;return[s+'-09-01',(s+1)+'-08-31','Curso '+s+'-'+(s+1)]}
 function report(){
- const g=cur(),R=D.r[gid]||{},pre=per=='d'?date:per=='m'?date.slice(0,7):date.slice(0,4);
- const ds=Object.keys(R).filter(d=>d.startsWith(pre)).sort(),S=who=='all'?g.s:g.s.filter(s=>s.id==who);
- const pn={d:'Día '+date,m:'Mes '+pre,a:'Año '+pre}[per],title=`${g.name} — ${who=='all'?'Grupal':S[0]?S[0].n:''} — ${pn}`;
- const get=(s,d)=>(R[d]||{})[s]||null;let head,rows;
+ const g=cur(),[lo,hi,pn]=rango(),inR=d=>d>=lo&&d<=hi,R=D.r[gid]||{};
+ const S=who=='all'?g.s:g.s.filter(s=>s.id==who);
+ const ds=Object.keys(R).filter(inR).sort(),EV=evs().filter(e=>inR(e.date)).sort((a,b)=>a.date.localeCompare(b.date));
+ const mons=[...new Set(EV.map(e=>e.date.slice(0,7)))],last=per=='d'?'Promedio del día':per=='m'?'Promedio mensual':'Promedio final de curso';
+ const title=`${g.name} — ${who=='all'?'Grupal':S[0]?S[0].n:''} — ${pn}`;
+ const nt=(s,L)=>L.map(e=>e.sc[s.id]).filter(v=>v!=null);let head,rows;
  if(view=='reg'){
-  if(who=='all'){head=['Estudiante',...ds];rows=S.map(s=>[s.n,...ds.map(d=>{const x=get(s.id,d);return x?[x.a||'',x.n!=null?x.n:''].filter(v=>v!=='').join(' / '):''})])}
-  else{head=['Fecha','Asistencia','Nota'];rows=ds.map(d=>{const x=get(S[0].id,d)||{};return[d,x.a||'',x.n??'']})}
- }else{head=['Estudiante','P','A','T','J','% Asist.','Promedio','Evaluac.'];
-  rows=S.map(s=>{const c={P:0,A:0,T:0,J:0},N=[];ds.forEach(d=>{const x=get(s.id,d);if(x){if(x.a)c[x.a]++;if(x.n!=null)N.push(x.n)}});
-   const t=c.P+c.A+c.T+c.J;return[s.n,c.P,c.A,c.T,c.J,t?Math.round((c.P+c.T)/t*100)+'%':'',N.length?+(N.reduce((a,b)=>a+b,0)/N.length).toFixed(1):'',N.length]})}
- return{title,head,rows,ds}}
+  if(who=='all'){head=['Estudiante',...ds.map(fd)];rows=S.map(s=>[s.n,...ds.map(d=>{const x=(R[d]||{})[s.id];return x?[x.a,x.q].filter(Boolean).join(' / '):''})])}
+  else{head=['Fecha','Asistencia','Evaluación cualitativa'];rows=ds.map(d=>{const x=(R[d]||{})[S[0].id]||{};return[d,x.a||'',x.q?x.q+' ('+QL[x.q]+')':'']})}
+ }else if(view=='ev'){
+  if(who=='all'){head=['Estudiante',...EV.map(e=>fd(e.date)+' '+e.topic),...(per=='a'?mons.map(m=>'Prom. '+MES[+m.slice(5)-1]):[]),last];
+   rows=S.map(s=>[s.n,...EV.map(e=>e.sc[s.id]??''),...(per=='a'?mons.map(m=>avg(nt(s,EV.filter(e=>e.date.startsWith(m))))):[]),avg(nt(s,EV))])}
+  else{const s=S[0];head=['Fecha','Tema','Nota'];rows=EV.map(e=>[fd(e.date),e.topic,e.sc[s.id]??'']);
+   if(per=='a')mons.forEach(m=>rows.push(['','Promedio '+MES[+m.slice(5)-1],avg(nt(s,EV.filter(e=>e.date.startsWith(m))))]));
+   rows.push(['',last,avg(nt(s,EV))])}
+ }else{head=['Estudiante','P','A','T','J','% Asist.','Evaluac.',last];
+  rows=S.map(s=>{const c={P:0,A:0,T:0,J:0};ds.forEach(d=>{const x=(R[d]||{})[s.id];if(x&&x.a)c[x.a]++});const t=c.P+c.A+c.T+c.J,N=nt(s,EV);
+   return[s.n,c.P,c.A,c.T,c.J,t?Math.round((c.P+c.T)/t*100)+'%':'',N.length,avg(N)]})}
+ return{title,head,rows}}
 function tR(g){
  const R=report(),o=(v,t,c)=>`<option value="${v}" ${c==v?'selected':''}>${t}</option>`;
  return `<div class="card"><div class="g"><input type="date" value="${date}" onchange="date=this.value||today();render()">
- <select onchange="per=this.value;render()">${o('d','Diario',per)}${o('m','Mensual',per)}${o('a','Anual',per)}</select></div>
+ <select onchange="per=this.value;render()">${o('d','Diario',per)}${o('m','Mensual',per)}${o('a','Curso (anual)',per)}</select></div>
  <div class="g"><select onchange="who=this.value;render()">${o('all','Todo el grupo',who)}${g.s.map(s=>o(s.id,esc(s.n),who)).join('')}</select>
- <select onchange="view=this.value;render()">${o('res','Resumen',view)}${o('reg','Registro',view)}</select></div>
+ <select onchange="view=this.value;render()">${o('res','Resumen',view)}${o('ev','Evaluaciones',view)}${o('reg','Registro diario',view)}</select></div>
  <div class="g" style="margin:0"><button onclick="exp('x')">📊 Excel</button><button onclick="exp('w')">📄 Word</button></div></div>
  <div class="card"><b>${esc(R.title)}</b><div class="tw" style="margin-top:8px"><table><tr>${R.head.map(h=>`<th>${esc(h)}</th>`).join('')}</tr>
  ${R.rows.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('')||'<tr><td colspan="9" class="m">Sin registros en este período</td></tr>'}</table></div>
- <p class="m">% Asist. = (Presente + Tarde) / total de clases registradas.</p></div>`}
+ <p class="m">Promedios truncados a la décima (sin redondear). Curso = septiembre a agosto. % Asist. = (Presente + Tarde) / clases registradas.</p></div>`}
 
 /* ---- Exportar ---- */
 async function shareFile(n,b64){const C=window.Capacitor,P=C&&C.Plugins;
@@ -20285,7 +20319,7 @@ async function shareFile(n,b64){const C=window.Capacitor,P=C&&C.Plugins;
  else{const a=document.createElement('a');a.href='data:application/octet-stream;base64,'+b64;a.download=n;a.click()}}
 async function exp(k){
  try{const R=report(),nm=R.title.replace(/[^\wáéíóúñÁÉÍÓÚÑ]+/g,'_');
-  if(k=='x'){const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([[R.title],[],R.head,...R.rows]),'Registro');
+  if(k=='x'){const wb=XLSX.utils.book_new(),ws=XLSX.utils.aoa_to_sheet([[R.title],[],R.head,...R.rows]);Object.keys(ws).forEach(k=>{const c=ws[k];if(k[0]!='!'&&c.t=='s'&&/^\d+\.\d$/.test(c.v)){c.t='n';c.v=parseFloat(c.v);c.z='0.0'}});XLSX.utils.book_append_sheet(wb,ws,'Registro');
    await shareFile(nm+'.xlsx',XLSX.write(wb,{type:'base64',bookType:'xlsx'}))}
   else{const{Document,Packer,Paragraph,Table,TableRow,TableCell,TextRun,WidthType,PageOrientation}=docx;
    const cell=(t,b)=>new TableCell({children:[new Paragraph({children:[new TextRun({text:String(t),bold:!!b,size:18})]})]});
