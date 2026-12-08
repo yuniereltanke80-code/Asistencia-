@@ -3,25 +3,106 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Control Académico MEM</title>
+    <title>Asistencia - Mis Grupos</title>
+
+    <!-- Librerías externas -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
     <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+    <script src="https://unpkg.com/html-docx-js/dist/html-docx.js"></script>
+
     <style>
-        body { font-family: 'Segoe UI', system-ui, sans-serif; background-color: #f3f4f6; }
-        .tab-active { border-bottom: 3px solid #2563eb; color: #2563eb; font-weight: bold; }
-        .input-cell { width: 65px; padding: 4px; border: 1px solid #d1d5db; border-radius: 4px; text-align: center; font-size: 0.875rem; }
-        .input-cell.reeval { border-color: #f59e0b; background-color: #fffbeb; font-weight: bold; color: #92400e; }
-        .input-cell.ambas-cuentan { border-color: #10b981; background-color: #ecfdf5; color: #065f46; font-weight: bold; }
-        .loading-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 50; color: white; }
-        .hidden { display: none !important; }
-        .table-container { overflow-x: auto; -webkit-overflow-scrolling: touch; }
-        th, td { white-space: nowrap; padding: 8px; }
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background-color: #f3f4f6;
+        }
+        .tab-active {
+            border-bottom: 3px solid #2563eb;
+            color: #2563eb;
+            font-weight: bold;
+        }
+        .input-cell {
+            width: 65px;
+            padding: 4px;
+            border: 1px solid #d1d5db;
+            border-radius: 4px;
+            text-align: center;
+            font-size: 0.875rem;
+        }
+        .input-cell.reeval {
+            border-color: #f59e0b;
+            background-color: #fffbeb;
+            font-weight: bold;
+            color: #92400e;
+        }
+        .input-cell.ambas-cuentan {
+            border-color: #10b981;
+            background-color: #ecfdf5;
+            color: #065f46;
+            font-weight: bold;
+        }
+        .loading-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.7);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 50;
+            color: white;
+        }
+        .hidden {
+            display: none !important;
+        }
+        .table-container {
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+        th, td {
+            white-space: nowrap;
+            padding: 8px;
+        }
+        .asistencia-check {
+            width: 24px;
+            height: 24px;
+            cursor: pointer;
+            accent-color: #2563eb;
+        }
+        .dropdown {
+            position: relative;
+            display: inline-block;
+        }
+        .dropdown-content {
+            display: none;
+            position: absolute;
+            right: 0;
+            background-color: white;
+            min-width: 160px;
+            box-shadow: 0px 8px 16px 0px rgba(0,0,0,0.2);
+            z-index: 100;
+            border-radius: 4px;
+        }
+        .dropdown-content a {
+            color: black;
+            padding: 12px 16px;
+            text-decoration: none;
+            display: block;
+            font-size: 14px;
+        }
+        .dropdown-content a:hover {
+            background-color: #f3f4f6;
+        }
+        .dropdown:hover .dropdown-content {
+            display: block;
+        }
     </style>
 </head>
+
 <body class="text-gray-800">
 
+    <!-- Overlay de carga -->
     <div id="loadingOverlay" class="loading-overlay hidden">
         <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-white mb-4"></div>
         <p id="loadingText" class="text-lg font-semibold">Procesando...</p>
@@ -31,65 +112,148 @@
     </div>
 
     <div class="max-w-7xl mx-auto p-4">
+
+        <!-- Encabezado principal -->
         <header class="bg-blue-700 text-white p-4 rounded-t-lg shadow-md flex justify-between items-center">
-            <h1 class="text-xl font-bold">📚 Control Académico MEM</h1>
-            <button onclick="exportarDatos()" class="bg-green-500 hover:bg-green-600 text-white px-3 py-1 rounded text-sm font-medium">💾 Exportar</button>
+            <div>
+                <h1 class="text-xl font-bold">📚 Asistencia</h1>
+                <p class="text-xs text-blue-100">← Mis grupos</p>
+            </div>
+            <div class="dropdown">
+                <button class="bg-green-500 hover:bg-green-600 text-white px-3 py-1 rounded text-sm font-medium">
+                    💾 Exportar ▼
+                </button>
+                <div class="dropdown-content">
+                    <a href="#" onclick="exportarJSON(); return false;">📄 JSON (Respaldo)</a>
+                    <a href="#" onclick="exportarExcel(); return false;">📊 Excel (.xlsx)</a>
+                    <a href="#" onclick="exportarWord(); return false;">📝 Word (.docx)</a>
+                </div>
+            </div>
         </header>
 
+        <!-- Pestañas de navegación -->
         <div class="bg-white shadow flex overflow-x-auto">
-            <button onclick="showTab('carga')" id="tab-carga" class="tab-btn tab-active flex-1 py-3 px-2 text-sm text-center">1. Carga</button>
-            <button onclick="showTab('evaluaciones')" id="tab-evaluaciones" class="tab-btn flex-1 py-3 px-2 text-sm text-center">2. Evaluaciones</button>
-            <button onclick="showTab('calificaciones')" id="tab-calificaciones" class="tab-btn flex-1 py-3 px-2 text-sm text-center">3. Calificaciones</button>
-            <button onclick="showTab('busqueda')" id="tab-busqueda" class="tab-btn flex-1 py-3 px-2 text-sm text-center">4. Buscar</button>
+            <button onclick="showTab('asistencia')" id="tab-asistencia" class="tab-btn tab-active flex-1 py-3 px-2 text-sm text-center">
+                1. Asistencia
+            </button>
+            <button onclick="showTab('carga')" id="tab-carga" class="tab-btn flex-1 py-3 px-2 text-sm text-center">
+                2. Carga
+            </button>
+            <button onclick="showTab('evaluaciones')" id="tab-evaluaciones" class="tab-btn flex-1 py-3 px-2 text-sm text-center">
+                3. Evaluaciones
+            </button>
+            <button onclick="showTab('calificaciones')" id="tab-calificaciones" class="tab-btn flex-1 py-3 px-2 text-sm text-center">
+                4. Calificaciones
+            </button>
+            <button onclick="showTab('busqueda')" id="tab-busqueda" class="tab-btn flex-1 py-3 px-2 text-sm text-center">
+                5. Buscar
+            </button>
         </div>
 
-        <!-- CARGA -->
-        <div id="view-carga" class="tab-view bg-white p-4 rounded-b-lg shadow mb-4">
+        <!-- SECCIÓN 1: ASISTENCIA / MIS GRUPOS -->
+        <div id="view-asistencia" class="tab-view bg-white p-4 rounded-b-lg shadow mb-4">
+            <h2 class="text-lg font-bold mb-3 text-blue-800">Asistencia del Día</h2>
+            
+            <div class="flex flex-col md:flex-row gap-2 mb-4">
+                <select id="selectorGrupoAsistencia" onchange="cargarAsistenciaGrupo()" class="border rounded px-3 py-2 text-sm flex-1">
+                    <option value="">-- Selecciona un grupo --</option>
+                </select>
+                <input type="date" id="fechaAsistencia" class="border rounded px-3 py-2 text-sm">
+                <button onclick="guardarAsistencia()" class="bg-blue-600 text-white px-4 py-2 rounded text-sm font-bold hover:bg-blue-700">
+                    💾 Guardar
+                </button>
+            </div>
+
+            <div class="table-container border rounded">
+                <table class="w-full text-sm text-left">
+                    <thead class="bg-blue-50 sticky top-0">
+                        <tr>
+                            <th class="p-2">Estudiante</th>
+                            <th class="p-2 text-center">Presente</th>
+                            <th class="p-2 text-center">Observación</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tablaAsistencia"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- SECCIÓN 2: CARGA DE ESTUDIANTES -->
+        <div id="view-carga" class="tab-view bg-white p-4 rounded-b-lg shadow mb-4 hidden">
             <h2 class="text-lg font-bold mb-3 text-blue-800">Añadir Estudiantes</h2>
-            <p class="text-sm text-gray-600 mb-3">Sube Excel, Word o una foto de la lista. El sistema extraerá los nombres.</p>
+            <p class="text-sm text-gray-600 mb-3">
+                Sube Excel, Word o una foto de la lista. El sistema extraerá los nombres automáticamente.
+            </p>
             <div class="flex flex-col gap-3">
-                <input type="file" id="fileInput" accept=".xlsx,.xls,.docx,.jpg,.jpeg,.png" class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"/>
+                <input type="file" id="fileInput" accept=".xlsx,.xls,.docx,.jpg,.jpeg,.png"
+                    class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100" />
                 <div class="flex gap-2">
-                    <input type="text" id="defaultGrupo" placeholder="Grupo (ej: 9no A)" class="flex-1 border rounded px-3 py-2 text-sm">
-                    <button onclick="procesarArchivo()" class="bg-blue-600 text-white px-4 py-2 rounded text-sm font-bold hover:bg-blue-700">Procesar</button>
+                    <input type="text" id="defaultGrupo" placeholder="Grupo (ej: 9no A)"
+                        class="flex-1 border rounded px-3 py-2 text-sm">
+                    <button onclick="procesarArchivo()"
+                        class="bg-blue-600 text-white px-4 py-2 rounded text-sm font-bold hover:bg-blue-700">
+                        Procesar
+                    </button>
                 </div>
             </div>
             <div class="mt-4">
-                <h3 class="font-semibold text-sm text-gray-700 mb-2">Estudiantes: <span id="countEstudiantes" class="text-blue-600">0</span></h3>
+                <h3 class="font-semibold text-sm text-gray-700 mb-2">
+                    Estudiantes: <span id="countEstudiantes" class="text-blue-600">0</span>
+                </h3>
                 <div class="table-container max-h-60 overflow-y-auto border rounded">
                     <table class="w-full text-sm text-left">
-                        <thead class="bg-gray-100 sticky top-0"><tr><th class="p-2">Grupo</th><th class="p-2">Apellidos</th><th class="p-2">Nombres</th><th class="p-2">Acción</th></tr></thead>
+                        <thead class="bg-gray-100 sticky top-0">
+                            <tr>
+                                <th class="p-2">Grupo</th>
+                                <th class="p-2">Apellidos</th>
+                                <th class="p-2">Nombres</th>
+                                <th class="p-2">Acción</th>
+                            </tr>
+                        </thead>
                         <tbody id="previewEstudiantes"></tbody>
                     </table>
                 </div>
             </div>
         </div>
 
-        <!-- EVALUACIONES -->
+        <!-- SECCIÓN 3: EVALUACIONES -->
         <div id="view-evaluaciones" class="tab-view bg-white p-4 rounded-b-lg shadow mb-4 hidden">
             <h2 class="text-lg font-bold mb-3 text-blue-800">Gestionar Evaluaciones</h2>
             <div class="grid grid-cols-1 md:grid-cols-4 gap-2 mb-4 bg-gray-50 p-3 rounded border">
                 <input type="text" id="evalTema" placeholder="Tema" class="border rounded px-3 py-2 text-sm">
                 <input type="date" id="evalFecha" class="border rounded px-3 py-2 text-sm">
                 <input type="number" id="evalNotaMax" placeholder="Nota Máx" value="5" class="border rounded px-3 py-2 text-sm">
-                <button onclick="agregarEvaluacion()" class="bg-blue-600 text-white px-4 py-2 rounded text-sm font-bold hover:bg-blue-700">+ Añadir</button>
+                <button onclick="agregarEvaluacion()"
+                    class="bg-blue-600 text-white px-4 py-2 rounded text-sm font-bold hover:bg-blue-700">
+                    + Añadir
+                </button>
             </div>
             <div class="mb-3">
-                <input type="text" id="buscarEvalInput" oninput="filtrarEvaluaciones()" placeholder="🔍 Buscar evaluación por tema o fecha..." class="w-full border border-blue-300 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <input type="text" id="buscarEvalInput" oninput="filtrarEvaluaciones()"
+                    placeholder="🔍 Buscar evaluación por tema o fecha..."
+                    class="w-full border border-blue-300 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
             </div>
             <div class="table-container max-h-80 overflow-y-auto border rounded">
                 <table class="w-full text-sm text-left">
-                    <thead class="bg-gray-100 sticky top-0"><tr><th class="p-2">Tema</th><th class="p-2">Fecha</th><th class="p-2">Nota Máx</th><th class="p-2">Acción</th></tr></thead>
+                    <thead class="bg-gray-100 sticky top-0">
+                        <tr>
+                            <th class="p-2">Tema</th>
+                            <th class="p-2">Fecha</th>
+                            <th class="p-2">Nota Máx</th>
+                            <th class="p-2">Acción</th>
+                        </tr>
+                    </thead>
                     <tbody id="listaEvaluaciones"></tbody>
                 </table>
             </div>
         </div>
 
-        <!-- CALIFICACIONES -->
+        <!-- SECCIÓN 4: CALIFICACIONES -->
         <div id="view-calificaciones" class="tab-view bg-white p-4 rounded-b-lg shadow mb-4 hidden">
             <h2 class="text-lg font-bold mb-3 text-blue-800">Registro de Calificaciones</h2>
             <p class="text-xs text-gray-600 mb-2 bg-green-50 p-2 rounded border border-green-200">
-                💡 <strong>Importante:</strong> Al llenar la casilla <span class="text-amber-700 font-bold">Reeval</span>, <strong>ambas notas (original y reevaluación) entran al promedio</strong>. Esto refleja que el estudiante venció el contenido y mejoró.
+                💡 <strong>Importante:</strong> Al llenar la casilla <span class="text-amber-700 font-bold">Reeval</span>,
+                <strong>ambas notas (original y reevaluación) entran al promedio</strong>. Esto refleja que el estudiante venció el contenido y mejoró.
             </p>
             <div class="table-container border rounded-lg shadow-sm">
                 <table class="w-full text-sm text-left" id="tablaCalificaciones">
@@ -99,67 +263,168 @@
             </div>
         </div>
 
-        <!-- BUSCAR -->
+        <!-- SECCIÓN 5: BÚSQUEDA -->
         <div id="view-busqueda" class="tab-view bg-white p-4 rounded-b-lg shadow mb-4 hidden">
             <h2 class="text-lg font-bold mb-3 text-blue-800">Ficha del Estudiante</h2>
             <div class="grid grid-cols-1 md:grid-cols-3 gap-2 mb-4">
                 <input type="text" id="busqGrupo" placeholder="Grupo" class="border rounded px-3 py-2 text-sm">
                 <input type="text" id="busqNombre" placeholder="Nombre o Apellido" class="border rounded px-3 py-2 text-sm">
-                <button onclick="buscarEstudiante()" class="bg-indigo-600 text-white px-4 py-2 rounded text-sm font-bold hover:bg-indigo-700">🔍 Buscar</button>
+                <button onclick="buscarEstudiante()"
+                    class="bg-indigo-600 text-white px-4 py-2 rounded text-sm font-bold hover:bg-indigo-700">
+                    🔍 Buscar
+                </button>
             </div>
             <div id="resultadoBusqueda" class="hidden bg-indigo-50 border border-indigo-200 rounded-lg p-4">
                 <h3 class="font-bold text-lg text-indigo-900 mb-2" id="resNombre"></h3>
-                <p class="text-sm text-gray-700 mb-3">Grupo: <span id="resGrupo" class="font-semibold"></span> | Promedio General: <span id="resPromedio" class="font-bold text-blue-700 text-lg"></span></p>
+                <p class="text-sm text-gray-700 mb-3">
+                    Grupo: <span id="resGrupo" class="font-semibold"></span> |
+                    Promedio General: <span id="resPromedio" class="font-bold text-blue-700 text-lg"></span>
+                </p>
                 <div class="table-container border rounded bg-white">
                     <table class="w-full text-sm">
-                        <thead class="bg-gray-100"><tr><th class="p-2 text-left">Tema</th><th class="p-2 text-center">Fecha</th><th class="p-2 text-center">Nota</th><th class="p-2 text-center">Reeval.</th><th class="p-2 text-center">Final</th></tr></thead>
+                        <thead class="bg-gray-100">
+                            <tr>
+                                <th class="p-2 text-left">Tema</th>
+                                <th class="p-2 text-center">Fecha</th>
+                                <th class="p-2 text-center">Nota</th>
+                                <th class="p-2 text-center">Reeval.</th>
+                                <th class="p-2 text-center">Final</th>
+                            </tr>
+                        </thead>
                         <tbody id="resHistorial" class="divide-y"></tbody>
                     </table>
                 </div>
             </div>
         </div>
+
     </div>
 
     <script>
+        // ============================================
+        // ESTADO GLOBAL
+        // ============================================
         let estudiantes = JSON.parse(localStorage.getItem('estudiantes')) || [];
         let evaluaciones = JSON.parse(localStorage.getItem('evaluaciones')) || [];
         let calificaciones = JSON.parse(localStorage.getItem('calificaciones')) || {};
+        let asistencias = JSON.parse(localStorage.getItem('asistencias')) || {};
 
+        // ============================================
+        // INICIALIZACIÓN
+        // ============================================
         document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('fechaAsistencia').value = new Date().toISOString().split('T')[0];
             renderizarPreviewEstudiantes();
             renderizarEvaluaciones();
+            actualizarSelectorGrupos();
         });
 
         function guardarTodo() {
             localStorage.setItem('estudiantes', JSON.stringify(estudiantes));
             localStorage.setItem('evaluaciones', JSON.stringify(evaluaciones));
             localStorage.setItem('calificaciones', JSON.stringify(calificaciones));
+            localStorage.setItem('asistencias', JSON.stringify(asistencias));
         }
 
+        // ============================================
+        // NAVEGACIÓN
+        // ============================================
         function showTab(tabName) {
             document.querySelectorAll('.tab-view').forEach(el => el.classList.add('hidden'));
             document.getElementById(`view-${tabName}`).classList.remove('hidden');
             document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('tab-active'));
             document.getElementById(`tab-${tabName}`).classList.add('tab-active');
-            if(tabName === 'calificaciones') renderizarTablaCalificaciones();
+            if (tabName === 'calificaciones') renderizarTablaCalificaciones();
+            if (tabName === 'asistencia') cargarAsistenciaGrupo();
         }
 
-        // --- PROCESAMIENTO DE ARCHIVOS ---
+        // ============================================
+        // ASISTENCIA
+        // ============================================
+        function actualizarSelectorGrupos() {
+            const selector = document.getElementById('selectorGrupoAsistencia');
+            const grupos = [...new Set(estudiantes.map(e => e.grupo))].sort();
+            selector.innerHTML = '<option value="">-- Selecciona un grupo --</option>' +
+                grupos.map(g => `<option value="${g}">${g}</option>`).join('');
+        }
+
+        function cargarAsistenciaGrupo() {
+            const grupo = document.getElementById('selectorGrupoAsistencia').value;
+            const fecha = document.getElementById('fechaAsistencia').value;
+            const tbody = document.getElementById('tablaAsistencia');
+
+            if (!grupo) {
+                tbody.innerHTML = '<tr><td colspan="3" class="p-4 text-center text-gray-500">Selecciona un grupo para ver la asistencia</td></tr>';
+                return;
+            }
+
+            const estudiantesGrupo = estudiantes.filter(e => e.grupo === grupo);
+            tbody.innerHTML = estudiantesGrupo.map(est => {
+                const key = `${fecha}_${grupo}_${est.id}`;
+                const asist = asistencias[key] || { presente: true, obs: '' };
+                return `<tr class="border-b hover:bg-gray-50">
+                    <td class="p-2 font-medium">${est.apellidos}, ${est.nombres}</td>
+                    <td class="p-2 text-center">
+                        <input type="checkbox" class="asistencia-check" 
+                            ${asist.presente ? 'checked' : ''}
+                            onchange="actualizarAsistencia('${est.id}', this.checked)">
+                    </td>
+                    <td class="p-2">
+                        <input type="text" class="border rounded px-2 py-1 text-sm w-full"
+                            value="${asist.obs}"
+                            onchange="actualizarObsAsistencia('${est.id}', this.value)"
+                            placeholder="Observación...">
+                    </td>
+                </tr>`;
+            }).join('');
+        }
+
+        function actualizarAsistencia(estId, presente) {
+            const grupo = document.getElementById('selectorGrupoAsistencia').value;
+            const fecha = document.getElementById('fechaAsistencia').value;
+            const key = `${fecha}_${grupo}_${estId}`;
+            if (!asistencias[key]) asistencias[key] = { presente: true, obs: '' };
+            asistencias[key].presente = presente;
+            guardarTodo();
+        }
+
+        function actualizarObsAsistencia(estId, obs) {
+            const grupo = document.getElementById('selectorGrupoAsistencia').value;
+            const fecha = document.getElementById('fechaAsistencia').value;
+            const key = `${fecha}_${grupo}_${estId}`;
+            if (!asistencias[key]) asistencias[key] = { presente: true, obs: '' };
+            asistencias[key].obs = obs;
+            guardarTodo();
+        }
+
+        function guardarAsistencia() {
+            guardarTodo();
+            alert('✅ Asistencia guardada correctamente.');
+        }
+
+        // ============================================
+        // PROCESAMIENTO DE ARCHIVOS
+        // ============================================
         async function procesarArchivo() {
             const fileInput = document.getElementById('fileInput');
             const grupoDefault = document.getElementById('defaultGrupo').value.trim() || 'Sin Grupo';
             if (!fileInput.files.length) return alert('Selecciona un archivo primero.');
+
             const file = fileInput.files[0];
             const extension = file.name.split('.').pop().toLowerCase();
             mostrarLoading(true, 'Leyendo archivo...');
 
             try {
                 let nombresExtraidos = [];
+
                 if (extension === 'xlsx' || extension === 'xls') {
                     const data = await file.arrayBuffer();
                     const workbook = XLSX.read(data, { type: 'array' });
                     const jsonData = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]], { header: 1 });
-                    jsonData.forEach(row => { if (row[0] && String(row[0]).trim().length > 3) nombresExtraidos.push(String(row[0]).trim()); });
+                    jsonData.forEach(row => {
+                        if (row[0] && String(row[0]).trim().length > 3) {
+                            nombresExtraidos.push(String(row[0]).trim());
+                        }
+                    });
                 } else if (extension === 'docx') {
                     const result = await mammoth.extractRawText({ arrayBuffer: await file.arrayBuffer() });
                     nombresExtraidos = result.value.split('\n').map(l => l.trim()).filter(l => l.length > 3);
@@ -196,6 +461,7 @@
 
                 guardarTodo();
                 renderizarPreviewEstudiantes();
+                actualizarSelectorGrupos();
                 alert(`✅ Se añadieron ${nuevos} estudiantes.`);
                 fileInput.value = '';
             } catch (error) {
@@ -217,7 +483,9 @@
             }
         }
 
-        // --- ESTUDIANTES ---
+        // ============================================
+        // ESTUDIANTES
+        // ============================================
         function renderizarPreviewEstudiantes() {
             const tbody = document.getElementById('previewEstudiantes');
             document.getElementById('countEstudiantes').innerText = estudiantes.length;
@@ -226,25 +494,33 @@
                     <td class="p-2">${est.grupo}</td>
                     <td class="p-2 font-medium">${est.apellidos}</td>
                     <td class="p-2">${est.nombres}</td>
-                    <td class="p-2"><button onclick="eliminarEstudiante('${est.id}')" class="text-red-500 hover:text-red-700 text-xs">Eliminar</button></td>
+                    <td class="p-2">
+                        <button onclick="eliminarEstudiante('${est.id}')" class="text-red-500 hover:text-red-700 text-xs">
+                            Eliminar
+                        </button>
+                    </td>
                 </tr>
             `).join('');
         }
 
         function eliminarEstudiante(id) {
-            if(confirm('¿Eliminar este estudiante?')) {
+            if (confirm('¿Eliminar este estudiante?')) {
                 estudiantes = estudiantes.filter(e => e.id !== id);
                 guardarTodo();
                 renderizarPreviewEstudiantes();
+                actualizarSelectorGrupos();
             }
         }
 
-        // --- EVALUACIONES ---
+        // ============================================
+        // EVALUACIONES
+        // ============================================
         function agregarEvaluacion() {
             const tema = document.getElementById('evalTema').value.trim();
             const fecha = document.getElementById('evalFecha').value;
             const notaMax = document.getElementById('evalNotaMax').value || 5;
             if (!tema || !fecha) return alert('Completa el tema y la fecha.');
+
             evaluaciones.push({ id: 'eval_' + Date.now(), tema, fecha, notaMax });
             evaluaciones.sort((a, b) => new Date(a.fecha) - new Date(b.fecha));
             guardarTodo();
@@ -253,9 +529,11 @@
         }
 
         function eliminarEvaluacion(id) {
-            if(confirm('¿Eliminar esta evaluación y sus notas?')) {
+            if (confirm('¿Eliminar esta evaluación y sus notas?')) {
                 evaluaciones = evaluaciones.filter(e => e.id !== id);
-                Object.keys(calificaciones).forEach(key => { if (key.includes(id)) delete calificaciones[key]; });
+                Object.keys(calificaciones).forEach(key => {
+                    if (key.includes(id)) delete calificaciones[key];
+                });
                 guardarTodo();
                 renderizarEvaluaciones();
             }
@@ -264,20 +542,30 @@
         function renderizarEvaluaciones() {
             const filtro = document.getElementById('buscarEvalInput').value.toLowerCase();
             const tbody = document.getElementById('listaEvaluaciones');
-            const filtradas = evaluaciones.filter(e => e.tema.toLowerCase().includes(filtro) || e.fecha.includes(filtro));
+            const filtradas = evaluaciones.filter(e =>
+                e.tema.toLowerCase().includes(filtro) || e.fecha.includes(filtro)
+            );
             tbody.innerHTML = filtradas.map(ev => `
                 <tr class="border-b hover:bg-gray-50">
                     <td class="p-2 font-medium">${ev.tema}</td>
                     <td class="p-2 text-gray-600">${ev.fecha}</td>
                     <td class="p-2 text-center">${ev.notaMax}</td>
-                    <td class="p-2"><button onclick="eliminarEvaluacion('${ev.id}')" class="text-red-500 hover:text-red-700 text-xs">Eliminar</button></td>
+                    <td class="p-2">
+                        <button onclick="eliminarEvaluacion('${ev.id}')" class="text-red-500 hover:text-red-700 text-xs">
+                            Eliminar
+                        </button>
+                    </td>
                 </tr>
             `).join('');
         }
 
-        function filtrarEvaluaciones() { renderizarEvaluaciones(); }
+        function filtrarEvaluaciones() {
+            renderizarEvaluaciones();
+        }
 
-        // --- CALIFICACIONES (AMBAS NOTAS CUENTAN) ---
+        // ============================================
+        // CALIFICACIONES (AMBAS NOTAS CUENTAN)
+        // ============================================
         function renderizarTablaCalificaciones() {
             const thead = document.getElementById('theadCalificaciones');
             const tbody = document.getElementById('tbodyCalificaciones');
@@ -303,8 +591,7 @@
                 evaluaciones.forEach(ev => {
                     const key = `${est.id}_${ev.id}`;
                     const cal = calificaciones[key] || { nota: '', reeval: '' };
-                    
-                    // LÓGICA CLAVE: AMBAS notas entran al promedio si existen
+
                     if (cal.nota !== '') {
                         sumaNotas += parseFloat(cal.nota);
                         countNotas++;
@@ -314,17 +601,16 @@
                         countNotas++;
                     }
 
-                    // Estilo visual: si hay reeval, la original se marca en verde (cuenta)
-                    const claseOriginal = cal.reeval !== '' && cal.nota !== '' ? 'ambas-cuentan' : '';
+                    const claseOriginal = (cal.reeval !== '' && cal.nota !== '') ? 'ambas-cuentan' : '';
 
                     celdasEvals += `<td class="p-1 border text-center">
                         <div class="flex flex-col gap-1 items-center">
-                            <input type="number" step="0.1" class="input-cell ${claseOriginal}" 
-                                value="${cal.nota}" 
+                            <input type="number" step="0.1" class="input-cell ${claseOriginal}"
+                                value="${cal.nota}"
                                 onchange="actualizarCalificacion('${est.id}', '${ev.id}', 'nota', this.value)"
                                 placeholder="Nota">
-                            <input type="number" step="0.1" class="input-cell reeval" 
-                                value="${cal.reeval}" 
+                            <input type="number" step="0.1" class="input-cell reeval"
+                                value="${cal.reeval}"
                                 onchange="actualizarCalificacion('${est.id}', '${ev.id}', 'reeval', this.value)"
                                 placeholder="Reeval">
                         </div>
@@ -332,10 +618,14 @@
                 });
 
                 const promedio = countNotas > 0 ? (sumaNotas / countNotas).toFixed(2) : '-';
-                const colorProm = promedio !== '-' ? (parseFloat(promedio) >= 3 ? 'text-green-700 font-bold' : 'text-red-600 font-bold') : 'text-gray-400';
+                const colorProm = promedio !== '-'
+                    ? (parseFloat(promedio) >= 3 ? 'text-green-700 font-bold' : 'text-red-600 font-bold')
+                    : 'text-gray-400';
 
                 return `<tr class="hover:bg-gray-50">
-                    <td class="p-2 border sticky left-0 bg-white font-medium text-sm">${est.apellidos}, ${est.nombres}</td>
+                    <td class="p-2 border sticky left-0 bg-white font-medium text-sm">
+                        ${est.apellidos}, ${est.nombres}
+                    </td>
                     <td class="p-2 border text-center text-xs text-gray-600">${est.grupo}</td>
                     ${celdasEvals}
                     <td class="p-2 border text-center ${colorProm}">${promedio}</td>
@@ -351,7 +641,9 @@
             renderizarTablaCalificaciones();
         }
 
-        // --- BUSCAR ESTUDIANTE ---
+        // ============================================
+        // BÚSQUEDA DE ESTUDIANTE
+        // ============================================
         function buscarEstudiante() {
             const grupo = document.getElementById('busqGrupo').value.trim().toLowerCase();
             const nombre = document.getElementById('busqNombre').value.trim().toLowerCase();
@@ -378,12 +670,13 @@
             evaluaciones.forEach(ev => {
                 const key = `${est.id}_${ev.id}`;
                 const cal = calificaciones[key] || { nota: '', reeval: '' };
-                
-                // AMBAS notas cuentan
+
                 if (cal.nota !== '') { suma += parseFloat(cal.nota); count++; }
                 if (cal.reeval !== '') { suma += parseFloat(cal.reeval); count++; }
-                
-                const final = (cal.nota !== '' || cal.reeval !== '') ? `${cal.nota || '-'} / ${cal.reeval || '-'}` : '-';
+
+                const final = (cal.nota !== '' || cal.reeval !== '')
+                    ? `${cal.nota || '-'} / ${cal.reeval || '-'}`
+                    : '-';
 
                 htmlHistorial += `<tr>
                     <td class="p-2">${ev.tema}</td>
@@ -400,14 +693,217 @@
             document.getElementById('resultadoBusqueda').classList.remove('hidden');
         }
 
-        // --- EXPORTAR ---
-        function exportarDatos() {
-            const data = { estudiantes, evaluaciones, calificaciones, fecha: new Date().toISOString() };
+        // ============================================
+        // EXPORTAR DATOS
+        // ============================================
+        function exportarJSON() {
+            const data = {
+                estudiantes,
+                evaluaciones,
+                calificaciones,
+                asistencias,
+                fecha: new Date().toISOString()
+            };
             const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
-            a.download = `control_academico_${new Date().toISOString().split('T')[0]}.json`;
+            a.download = `asistencia_mis_grupos_${new Date().toISOString().split('T')[0]}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function exportarExcel() {
+            const wb = XLSX.utils.book_new();
+
+            // Hoja 1: Estudiantes
+            const datosEstudiantes = estudiantes.map(e => ({
+                'Grupo': e.grupo,
+                'Apellidos': e.apellidos,
+                'Nombres': e.nombres,
+                'Nombre Completo': e.nombreCompleto
+            }));
+            const ws1 = XLSX.utils.json_to_sheet(datosEstudiantes);
+            XLSX.utils.book_append_sheet(wb, ws1, 'Estudiantes');
+
+            // Hoja 2: Evaluaciones
+            const datosEvaluaciones = evaluaciones.map(e => ({
+                'Tema': e.tema,
+                'Fecha': e.fecha,
+                'Nota Máxima': e.notaMax
+            }));
+            const ws2 = XLSX.utils.json_to_sheet(datosEvaluaciones);
+            XLSX.utils.book_append_sheet(wb, ws2, 'Evaluaciones');
+
+            // Hoja 3: Calificaciones
+            const datosCalificaciones = [];
+            estudiantes.forEach(est => {
+                evaluaciones.forEach(ev => {
+                    const key = `${est.id}_${ev.id}`;
+                    const cal = calificaciones[key] || { nota: '', reeval: '' };
+                    
+                    let sumaNotas = 0, countNotas = 0;
+                    if (cal.nota !== '') { sumaNotas += parseFloat(cal.nota); countNotas++; }
+                    if (cal.reeval !== '') { sumaNotas += parseFloat(cal.reeval); countNotas++; }
+                    const promedio = countNotas > 0 ? (sumaNotas / countNotas).toFixed(2) : '-';
+
+                    datosCalificaciones.push({
+                        'Estudiante': `${est.apellidos}, ${est.nombres}`,
+                        'Grupo': est.grupo,
+                        'Tema': ev.tema,
+                        'Fecha': ev.fecha,
+                        'Nota Original': cal.nota || '-',
+                        'Reevaluación': cal.reeval || '-',
+                        'Promedio': promedio
+                    });
+                });
+            });
+            const ws3 = XLSX.utils.json_to_sheet(datosCalificaciones);
+            XLSX.utils.book_append_sheet(wb, ws3, 'Calificaciones');
+
+            // Hoja 4: Asistencias
+            const datosAsistencias = [];
+            Object.keys(asistencias).forEach(key => {
+                const partes = key.split('_');
+                const fecha = partes[0];
+                const grupo = partes[1];
+                const estId = partes.slice(2).join('_');
+                const est = estudiantes.find(e => e.id === estId);
+                const asist = asistencias[key];
+
+                if (est) {
+                    datosAsistencias.push({
+                        'Fecha': fecha,
+                        'Grupo': grupo,
+                        'Estudiante': `${est.apellidos}, ${est.nombres}`,
+                        'Presente': asist.presente ? 'Sí' : 'No',
+                        'Observación': asist.obs || '-'
+                    });
+                }
+            });
+            const ws4 = XLSX.utils.json_to_sheet(datosAsistencias);
+            XLSX.utils.book_append_sheet(wb, ws4, 'Asistencias');
+
+            XLSX.writeFile(wb, `asistencia_mis_grupos_${new Date().toISOString().split('T')[0]}.xlsx`);
+        }
+
+        function exportarWord() {
+            let html = `
+                <html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
+                <head><meta charset='utf-8'><title>Control Académico</title></head>
+                <body style="font-family: Arial, sans-serif;">
+                    <h1 style="color: #2563eb;">📚 Control Académico - Asistencia</h1>
+                    <p>Fecha de exportación: ${new Date().toLocaleDateString('es-ES')}</p>
+                    
+                    <h2 style="color: #1e40af; border-bottom: 2px solid #2563eb;">1. Lista de Estudiantes</h2>
+                    <table border="1" style="border-collapse: collapse; width: 100%; margin-bottom: 20px;">
+                        <tr style="background-color: #dbeafe;">
+                            <th style="padding: 8px;">Grupo</th>
+                            <th style="padding: 8px;">Apellidos</th>
+                            <th style="padding: 8px;">Nombres</th>
+                        </tr>
+            `;
+            
+            estudiantes.forEach(est => {
+                html += `<tr>
+                    <td style="padding: 8px;">${est.grupo}</td>
+                    <td style="padding: 8px;">${est.apellidos}</td>
+                    <td style="padding: 8px;">${est.nombres}</td>
+                </tr>`;
+            });
+            
+            html += `</table>
+                    <h2 style="color: #1e40af; border-bottom: 2px solid #2563eb;">2. Evaluaciones</h2>
+                    <table border="1" style="border-collapse: collapse; width: 100%; margin-bottom: 20px;">
+                        <tr style="background-color: #dbeafe;">
+                            <th style="padding: 8px;">Tema</th>
+                            <th style="padding: 8px;">Fecha</th>
+                            <th style="padding: 8px;">Nota Máxima</th>
+                        </tr>
+            `;
+            
+            evaluaciones.forEach(ev => {
+                html += `<tr>
+                    <td style="padding: 8px;">${ev.tema}</td>
+                    <td style="padding: 8px;">${ev.fecha}</td>
+                    <td style="padding: 8px; text-align: center;">${ev.notaMax}</td>
+                </tr>`;
+            });
+            
+            html += `</table>
+                    <h2 style="color: #1e40af; border-bottom: 2px solid #2563eb;">3. Calificaciones</h2>
+                    <table border="1" style="border-collapse: collapse; width: 100%; margin-bottom: 20px;">
+                        <tr style="background-color: #dbeafe;">
+                            <th style="padding: 8px;">Estudiante</th>
+                            <th style="padding: 8px;">Grupo</th>
+                            <th style="padding: 8px;">Tema</th>
+                            <th style="padding: 8px;">Fecha</th>
+                            <th style="padding: 8px;">Nota</th>
+                            <th style="padding: 8px;">Reeval.</th>
+                            <th style="padding: 8px;">Promedio</th>
+                        </tr>
+            `;
+            
+            estudiantes.forEach(est => {
+                evaluaciones.forEach(ev => {
+                    const key = `${est.id}_${ev.id}`;
+                    const cal = calificaciones[key] || { nota: '', reeval: '' };
+                    
+                    let sumaNotas = 0, countNotas = 0;
+                    if (cal.nota !== '') { sumaNotas += parseFloat(cal.nota); countNotas++; }
+                    if (cal.reeval !== '') { sumaNotas += parseFloat(cal.reeval); countNotas++; }
+                    const promedio = countNotas > 0 ? (sumaNotas / countNotas).toFixed(2) : '-';
+
+                    html += `<tr>
+                        <td style="padding: 8px;">${est.apellidos}, ${est.nombres}</td>
+                        <td style="padding: 8px;">${est.grupo}</td>
+                        <td style="padding: 8px;">${ev.tema}</td>
+                        <td style="padding: 8px;">${ev.fecha}</td>
+                        <td style="padding: 8px; text-align: center;">${cal.nota || '-'}</td>
+                        <td style="padding: 8px; text-align: center; color: #92400e; font-weight: bold;">${cal.reeval || '-'}</td>
+                        <td style="padding: 8px; text-align: center; font-weight: bold;">${promedio}</td>
+                    </tr>`;
+                });
+            });
+            
+            html += `</table>
+                    <h2 style="color: #1e40af; border-bottom: 2px solid #2563eb;">4. Historial de Asistencias</h2>
+                    <table border="1" style="border-collapse: collapse; width: 100%;">
+                        <tr style="background-color: #dbeafe;">
+                            <th style="padding: 8px;">Fecha</th>
+                            <th style="padding: 8px;">Grupo</th>
+                            <th style="padding: 8px;">Estudiante</th>
+                            <th style="padding: 8px;">Presente</th>
+                            <th style="padding: 8px;">Observación</th>
+                        </tr>
+            `;
+            
+            Object.keys(asistencias).forEach(key => {
+                const partes = key.split('_');
+                const fecha = partes[0];
+                const grupo = partes[1];
+                const estId = partes.slice(2).join('_');
+                const est = estudiantes.find(e => e.id === estId);
+                const asist = asistencias[key];
+
+                if (est) {
+                    html += `<tr>
+                        <td style="padding: 8px;">${fecha}</td>
+                        <td style="padding: 8px;">${grupo}</td>
+                        <td style="padding: 8px;">${est.apellidos}, ${est.nombres}</td>
+                        <td style="padding: 8px; text-align: center;">${asist.presente ? 'Sí' : 'No'}</td>
+                        <td style="padding: 8px;">${asist.obs || '-'}</td>
+                    </tr>`;
+                }
+            });
+            
+            html += `</table></body></html>`;
+
+            const converted = htmlDocx.asBlob(html);
+            const url = URL.createObjectURL(converted);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `asistencia_mis_grupos_${new Date().toISOString().split('T')[0]}.docx`;
             a.click();
             URL.revokeObjectURL(url);
         }
