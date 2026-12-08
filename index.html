@@ -94,8 +94,15 @@
         .dropdown-content a:hover {
             background-color: #f3f4f6;
         }
-        .dropdown:hover .dropdown-content {
-            display: block;
+        .dropdown:hover .dropdown-content, .dropdown:focus-within .dropdown-content { display: block; }
+        input, button, select { max-width: 100%; }
+        button { min-height: 40px; touch-action: manipulation; }
+        .preview-input { min-width: 110px; width: 100%; border: 1px solid #cbd5e1; border-radius: 7px; padding: 7px; background: #fff; }
+        @media (max-width: 640px) {
+            body { font-size: 14px; }
+            header { gap: 10px; flex-wrap: wrap; }
+            .tab-btn { min-width: 112px; }
+            th, td { padding: 6px; }
         }
     </style>
 </head>
@@ -158,7 +165,7 @@
                 <select id="selectorGrupoAsistencia" onchange="cargarAsistenciaGrupo()" class="border rounded px-3 py-2 text-sm flex-1">
                     <option value="">-- Selecciona un grupo --</option>
                 </select>
-                <input type="date" id="fechaAsistencia" class="border rounded px-3 py-2 text-sm">
+                <input type="date" id="fechaAsistencia" onchange="cargarAsistenciaGrupo()" class="border rounded px-3 py-2 text-sm">
                 <button onclick="guardarAsistencia()" class="bg-blue-600 text-white px-4 py-2 rounded text-sm font-bold hover:bg-blue-700">
                     💾 Guardar
                 </button>
@@ -182,7 +189,8 @@
         <div id="view-carga" class="tab-view bg-white p-4 rounded-b-lg shadow mb-4 hidden">
             <h2 class="text-lg font-bold mb-3 text-blue-800">Añadir Estudiantes</h2>
             <p class="text-sm text-gray-600 mb-3">
-                Sube Excel, Word o una foto de la lista. El sistema extraerá los nombres automáticamente.
+                Sube Excel, Word o una foto de la lista. Revisa y corrige los apellidos y nombres antes de continuar.
+                Si el archivo no trae columnas separadas, el sistema conservará el texto íntegro para que puedas clasificarlo manualmente.
             </p>
             <div class="flex flex-col gap-3">
                 <input type="file" id="fileInput" accept=".xlsx,.xls,.docx,.jpg,.jpeg,.png"
@@ -325,6 +333,33 @@
             localStorage.setItem('asistencias', JSON.stringify(asistencias));
         }
 
+        function escaparHTML(valor) {
+            return String(valor ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+        }
+
+        function descargarBlob(blob, nombre) {
+            if (!blob) throw new Error('No se pudo generar el archivo.');
+            const url = URL.createObjectURL(blob);
+            const enlace = document.createElement('a');
+            enlace.href = url;
+            enlace.download = nombre;
+            enlace.style.display = 'none';
+            document.body.appendChild(enlace);
+            enlace.click();
+            enlace.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1500);
+        }
+
+        function separarNombre(texto) {
+            const limpio = String(texto || '').replace(/\\s+/g, ' ').trim();
+            if (!limpio) return null;
+            const coma = limpio.indexOf(',');
+            if (coma > 0 && coma < limpio.length - 1) {
+                return { apellidos: limpio.slice(0, coma).trim(), nombres: limpio.slice(coma + 1).trim() };
+            }
+            return { apellidos: '', nombres: limpio };
+        }
+
         // ============================================
         // NAVEGACIÓN
         // ============================================
@@ -408,27 +443,39 @@
             const fileInput = document.getElementById('fileInput');
             const grupoDefault = document.getElementById('defaultGrupo').value.trim() || 'Sin Grupo';
             if (!fileInput.files.length) return alert('Selecciona un archivo primero.');
-
             const file = fileInput.files[0];
             const extension = file.name.split('.').pop().toLowerCase();
             mostrarLoading(true, 'Leyendo archivo...');
-
             try {
-                let nombresExtraidos = [];
-
+                let registros = [];
                 if (extension === 'xlsx' || extension === 'xls') {
-                    const data = await file.arrayBuffer();
-                    const workbook = XLSX.read(data, { type: 'array' });
-                    const jsonData = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]], { header: 1 });
-                    jsonData.forEach(row => {
-                        if (row[0] && String(row[0]).trim().length > 3) {
-                            nombresExtraidos.push(String(row[0]).trim());
+                    if (typeof XLSX === 'undefined') throw new Error('No está disponible el lector de Excel.');
+                    const workbook = XLSX.read(await file.arrayBuffer(), { type: 'array' });
+                    const filas = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]], { header: 1, defval: '' });
+                    const normalizar = v => String(v || '').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase().trim();
+                    const cabecera = (filas[0] || []).map(normalizar);
+                    const idxAp = cabecera.findIndex(v => v.includes('apellido'));
+                    const idxNom = cabecera.findIndex(v => v === 'nombres' || v === 'nombre' || v.includes('nombre(s)'));
+                    const tieneCabecera = idxAp >= 0 || idxNom >= 0;
+                    filas.slice(tieneCabecera ? 1 : 0).forEach(fila => {
+                        if (tieneCabecera) {
+                            const apellidos = idxAp >= 0 ? String(fila[idxAp] || '').trim() : '';
+                            const nombres = idxNom >= 0 ? String(fila[idxNom] || '').trim() : '';
+                            if (apellidos || nombres) registros.push({ apellidos, nombres });
+                        } else if (fila.length >= 2 && String(fila[0]).trim() && String(fila[1]).trim()) {
+                            registros.push({ apellidos: String(fila[0]).trim(), nombres: String(fila[1]).trim() });
+                        } else {
+                            const valor = fila.find(v => String(v || '').trim());
+                            const partes = separarNombre(valor);
+                            if (partes) registros.push(partes);
                         }
                     });
                 } else if (extension === 'docx') {
+                    if (typeof mammoth === 'undefined') throw new Error('No está disponible el lector de Word.');
                     const result = await mammoth.extractRawText({ arrayBuffer: await file.arrayBuffer() });
-                    nombresExtraidos = result.value.split('\n').map(l => l.trim()).filter(l => l.length > 3);
+                    registros = result.value.split(/\\r?\\n/).map(separarNombre).filter(Boolean);
                 } else if (['jpg', 'jpeg', 'png'].includes(extension)) {
+                    if (typeof Tesseract === 'undefined') throw new Error('No está disponible el motor OCR.');
                     mostrarLoading(true, 'Leyendo imagen con OCR...');
                     const { data: { text } } = await Tesseract.recognize(file, 'spa', {
                         logger: m => {
@@ -438,35 +485,37 @@
                             }
                         }
                     });
-                    nombresExtraidos = text.split('\n').map(l => l.trim()).filter(l => l.length > 3 && isNaN(l[0]));
+                    registros = text.split(/\\r?\\n/)
+                        .map(linea => linea.replace(/^\\s*\\d+[.)-]?\\s*/, '').trim())
+                        .filter(linea => linea.length > 3 && !/^pagina\\s+\\d+/i.test(linea))
+                        .map(separarNombre).filter(Boolean);
+                } else {
+                    throw new Error('Formato no admitido. Usa Excel, DOCX o una imagen JPG/PNG.');
                 }
-
                 let nuevos = 0;
-                nombresExtraidos.forEach(nombreCompleto => {
-                    const partes = nombreCompleto.split(/\s+/);
-                    if (partes.length >= 2) {
-                        const mid = Math.ceil(partes.length / 2);
-                        if (!estudiantes.some(e => e.nombreCompleto.toLowerCase() === nombreCompleto.toLowerCase())) {
-                            estudiantes.push({
-                                id: 'est_' + Date.now() + Math.random().toString(36).substr(2, 5),
-                                nombreCompleto,
-                                apellidos: partes.slice(0, mid).join(' '),
-                                nombres: partes.slice(mid).join(' '),
-                                grupo: grupoDefault
-                            });
-                            nuevos++;
-                        }
+                registros.forEach(registro => {
+                    const apellidos = String(registro.apellidos || '').trim();
+                    const nombres = String(registro.nombres || '').trim();
+                    if (!apellidos && !nombres) return;
+                    const completo = [apellidos, nombres].filter(Boolean).join(' ').trim();
+                    const duplicado = estudiantes.some(e => e.grupo === grupoDefault &&
+                        [e.apellidos, e.nombres].filter(Boolean).join(' ').toLowerCase() === completo.toLowerCase());
+                    if (!duplicado) {
+                        estudiantes.push({
+                            id: 'est_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+                            nombreCompleto: completo, apellidos, nombres, grupo: grupoDefault
+                        });
+                        nuevos++;
                     }
                 });
-
                 guardarTodo();
                 renderizarPreviewEstudiantes();
                 actualizarSelectorGrupos();
-                alert(`✅ Se añadieron ${nuevos} estudiantes.`);
+                alert(`Se añadieron ${nuevos} estudiantes. Revisa los campos de la tabla y completa los que estén sin clasificar.`);
                 fileInput.value = '';
             } catch (error) {
                 console.error(error);
-                alert('❌ Error al procesar. Verifica el formato.');
+                alert('No se pudo procesar el archivo: ' + (error.message || 'comprueba el formato.'));
             } finally {
                 mostrarLoading(false);
             }
@@ -490,17 +539,22 @@
             const tbody = document.getElementById('previewEstudiantes');
             document.getElementById('countEstudiantes').innerText = estudiantes.length;
             tbody.innerHTML = estudiantes.map(est => `
-                <tr class="border-b hover:bg-gray-50">
-                    <td class="p-2">${est.grupo}</td>
-                    <td class="p-2 font-medium">${est.apellidos}</td>
-                    <td class="p-2">${est.nombres}</td>
-                    <td class="p-2">
-                        <button onclick="eliminarEstudiante('${est.id}')" class="text-red-500 hover:text-red-700 text-xs">
-                            Eliminar
-                        </button>
-                    </td>
+                <tr class="border-b hover:bg-blue-50">
+                    <td class="p-2"><input class="preview-input" aria-label="Grupo" value="${escaparHTML(est.grupo)}" onchange="editarEstudiante('${est.id}','grupo',this.value)"></td>
+                    <td class="p-2"><input class="preview-input" aria-label="Apellidos" placeholder="Apellidos" value="${escaparHTML(est.apellidos)}" onchange="editarEstudiante('${est.id}','apellidos',this.value)"></td>
+                    <td class="p-2"><input class="preview-input" aria-label="Nombres" placeholder="Nombres" value="${escaparHTML(est.nombres)}" onchange="editarEstudiante('${est.id}','nombres',this.value)"></td>
+                    <td class="p-2"><button onclick="eliminarEstudiante('${est.id}')" class="text-red-600 font-semibold text-xs">Eliminar</button></td>
                 </tr>
             `).join('');
+        }
+
+        function editarEstudiante(id, campo, valor) {
+            const est = estudiantes.find(e => e.id === id);
+            if (!est || !['grupo', 'apellidos', 'nombres'].includes(campo)) return;
+            est[campo] = valor.trim();
+            est.nombreCompleto = [est.apellidos, est.nombres].filter(Boolean).join(' ');
+            guardarTodo();
+            if (campo === 'grupo') actualizarSelectorGrupos();
         }
 
         function eliminarEstudiante(id) {
@@ -697,23 +751,13 @@
         // EXPORTAR DATOS
         // ============================================
         function exportarJSON() {
-            const data = {
-                estudiantes,
-                evaluaciones,
-                calificaciones,
-                asistencias,
-                fecha: new Date().toISOString()
-            };
-            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `asistencia_mis_grupos_${new Date().toISOString().split('T')[0]}.json`;
-            a.click();
-            URL.revokeObjectURL(url);
+            const data = { estudiantes, evaluaciones, calificaciones, asistencias, fecha: new Date().toISOString() };
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json;charset=utf-8' });
+            descargarBlob(blob, `asistencia_mis_grupos_${new Date().toISOString().split('T')[0]}.json`);
         }
 
         function exportarExcel() {
+            if (typeof XLSX === 'undefined') return alert('No se pudo cargar la biblioteca de Excel. Comprueba la conexión.');
             const wb = XLSX.utils.book_new();
 
             // Hoja 1: Estudiantes
@@ -784,10 +828,18 @@
             const ws4 = XLSX.utils.json_to_sheet(datosAsistencias);
             XLSX.utils.book_append_sheet(wb, ws4, 'Asistencias');
 
-            XLSX.writeFile(wb, `asistencia_mis_grupos_${new Date().toISOString().split('T')[0]}.xlsx`);
+            try {
+                XLSX.writeFile(wb, `asistencia_mis_grupos_${new Date().toISOString().split('T')[0]}.xlsx`);
+            } catch (error) {
+                console.error(error);
+                alert('No se pudo exportar a Excel: ' + (error.message || 'error desconocido.'));
+            }
         }
 
         function exportarWord() {
+            if (typeof htmlDocx === 'undefined' || typeof htmlDocx.asBlob !== 'function') {
+                return alert('No está disponible el conversor de Word. Comprueba la conexión.');
+            }
             let html = `
                 <html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
                 <head><meta charset='utf-8'><title>Control Académico</title></head>
@@ -899,13 +951,13 @@
             
             html += `</table></body></html>`;
 
-            const converted = htmlDocx.asBlob(html);
-            const url = URL.createObjectURL(converted);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `asistencia_mis_grupos_${new Date().toISOString().split('T')[0]}.docx`;
-            a.click();
-            URL.revokeObjectURL(url);
+            try {
+                const converted = htmlDocx.asBlob(html);
+                descargarBlob(converted, `asistencia_mis_grupos_${new Date().toISOString().split('T')[0]}.docx`);
+            } catch (error) {
+                console.error(error);
+                alert('No se pudo generar el documento Word: ' + (error.message || 'error desconocido.'));
+            }
         }
     </script>
 </body>
