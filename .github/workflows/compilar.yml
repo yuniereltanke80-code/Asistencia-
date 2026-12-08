@@ -19,7 +19,7 @@ jobs:
           mkdir -p app/www/lib/core app/www/lib/lang
           cp index.html app/www/
           echo '{"appId":"com.yuni.asistencia","appName":"Asistencia","webDir":"www"}' > app/capacitor.config.json
-          echo '{"name":"a","version":"1.0.0","private":true,"dependencies":{"@capacitor/android":"^6.1.2","@capacitor/core":"^6.1.2","@capacitor/filesystem":"^6.0.1","@capacitor/share":"^6.0.2","@tesseract.js-data/spa":"^1.0.0","tesseract.js":"^5.1.1","tesseract.js-core":"^5.1.1","xlsx":"^0.20.3","mammoth":"^1.8.0","html-docx-js":"^0.3.1"},"devDependencies":{"@capacitor/cli":"^6.1.2","esbuild":"^0.24.0"}}' > app/package.json
+          echo '{"name":"a","version":"1.0.0","private":true,"dependencies":{"@capacitor/android":"^6.1.2","@capacitor/core":"^6.1.2","@capacitor/filesystem":"^6.0.1","@capacitor/share":"^6.0.2","@tesseract.js-data/spa":"^1.0.0","tesseract.js":"^5.1.1","tesseract.js-core":"^5.1.1","xlsx":"https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz","mammoth":"^1.8.0","html-docx-js":"^0.3.1"},"devDependencies":{"@capacitor/cli":"^6.1.2","esbuild":"^0.24.0"}}' > app/package.json
           cd app
           npm install
           cp node_modules/tesseract.js/dist/tesseract.min.js www/lib/
