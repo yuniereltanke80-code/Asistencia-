@@ -19,12 +19,19 @@ jobs:
           mkdir -p app/www/lib/core app/www/lib/lang
           cp index.html app/www/
           echo '{"appId":"com.yuni.asistencia","appName":"Asistencia","webDir":"www"}' > app/capacitor.config.json
-          echo '{"name":"a","version":"1.0.0","private":true,"dependencies":{"@capacitor/android":"^6.1.2","@capacitor/core":"^6.1.2","@capacitor/filesystem":"^6.0.1","@capacitor/share":"^6.0.2","@tesseract.js-data/spa":"^1.0.0","tesseract.js":"^5.1.1","tesseract.js-core":"^5.1.1"},"devDependencies":{"@capacitor/cli":"^6.1.2"}}' > app/package.json
+          echo '{"name":"a","version":"1.0.0","private":true,"dependencies":{"@capacitor/android":"^6.1.2","@capacitor/core":"^6.1.2","@capacitor/filesystem":"^6.0.1","@capacitor/share":"^6.0.2","@tesseract.js-data/spa":"^1.0.0","tesseract.js":"^5.1.1","tesseract.js-core":"^5.1.1","xlsx":"^0.20.3","mammoth":"^1.8.0","html-docx-js":"^0.3.1"},"devDependencies":{"@capacitor/cli":"^6.1.2","esbuild":"^0.24.0"}}' > app/package.json
           cd app
           npm install
-          cp node_modules/tesseract.js/dist/tesseract.min.js node_modules/tesseract.js/dist/worker.min.js www/lib/
+          cp node_modules/tesseract.js/dist/tesseract.min.js www/lib/
+          cp node_modules/tesseract.js/dist/worker.min.js www/lib/
           cp node_modules/tesseract.js-core/tesseract-core*.js www/lib/core/
+          cp node_modules/tesseract.js-core/tesseract-core*.wasm www/lib/core/ 2>/dev/null || true
           find node_modules/@tesseract.js-data/spa -name 'spa.traineddata.gz' | head -1 | xargs -I{} cp {} www/lib/lang/
+          cp node_modules/xlsx/dist/xlsx.full.min.js www/lib/
+          cp node_modules/mammoth/mammoth.browser.min.js www/lib/
+          cp node_modules/html-docx-js/dist/html-docx.js www/lib/
+          cp ../export-bridge.js ./export-bridge.js
+          npx esbuild export-bridge.js --bundle --format=iife --platform=browser --outfile=www/lib/export-bridge.js
           npx cap add android
           sed -i 's/minSdkVersion = .*/minSdkVersion = 26/' android/variables.gradle
           npx cap sync android
