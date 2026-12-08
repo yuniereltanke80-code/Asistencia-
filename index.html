@@ -7,10 +7,11 @@
 
     <!-- Librerías externas -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
-    <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
-    <script src="https://unpkg.com/html-docx-js/dist/html-docx.js"></script>
+    <script src="lib/tesseract.min.js"></script>
+    <script src="lib/xlsx.full.min.js"></script>
+    <script src="lib/mammoth.browser.min.js"></script>
+    <script src="lib/html-docx.js"></script>
+    <script src="lib/export-bridge.js"></script>
 
     <style>
         body {
@@ -337,17 +338,21 @@
             return String(valor ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
         }
 
-        function descargarBlob(blob, nombre) {
-            if (!blob) throw new Error('No se pudo generar el archivo.');
+        async function descargarBlob(blob, nombre) {
+            if (!blob || !blob.size) throw new Error('No se pudo generar el archivo.');
+            if (window.AsistenciaExport && window.Capacitor && window.Capacitor.isNativePlatform()) {
+                await window.AsistenciaExport.saveBlob(blob, nombre);
+                alert('Archivo preparado. Elige dónde guardarlo en el menú que se abrió.');
+                return;
+            }
             const url = URL.createObjectURL(blob);
             const enlace = document.createElement('a');
             enlace.href = url;
             enlace.download = nombre;
-            enlace.style.display = 'none';
             document.body.appendChild(enlace);
             enlace.click();
             enlace.remove();
-            setTimeout(() => URL.revokeObjectURL(url), 1500);
+            setTimeout(() => URL.revokeObjectURL(url), 5000);
         }
 
         function separarNombre(texto) {
@@ -478,10 +483,15 @@
                     if (typeof Tesseract === 'undefined') throw new Error('No está disponible el motor OCR.');
                     mostrarLoading(true, 'Leyendo imagen con OCR...');
                     const { data: { text } } = await Tesseract.recognize(file, 'spa', {
+                        workerPath: 'lib/worker.min.js',
+                        langPath: 'lib/lang',
+                        corePath: 'lib/core',
+                        workerBlobURL: false,
                         logger: m => {
-                            if (m.status === 'recognizing text') {
-                                document.getElementById('progressBar').style.width = `${m.progress * 100}%`;
-                                document.getElementById('loadingText').innerText = `OCR: ${Math.round(m.progress * 100)}%`;
+                            if (m.status === 'recognizing text' || m.status === 'loading tesseract core' || m.status === 'loading language traineddata') {
+                                const pct = Math.round((m.progress || 0) * 100);
+                                document.getElementById('progressBar').style.width = `${pct}%`;
+                                document.getElementById('loadingText').innerText = `OCR: ${m.status} ${pct}%`;
                             }
                         }
                     });
@@ -750,14 +760,19 @@
         // ============================================
         // EXPORTAR DATOS
         // ============================================
-        function exportarJSON() {
-            const data = { estudiantes, evaluaciones, calificaciones, asistencias, fecha: new Date().toISOString() };
-            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json;charset=utf-8' });
-            descargarBlob(blob, `asistencia_mis_grupos_${new Date().toISOString().split('T')[0]}.json`);
+        async function exportarJSON() {
+            try {
+                const data = { estudiantes, evaluaciones, calificaciones, asistencias, fecha: new Date().toISOString() };
+                const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json;charset=utf-8' });
+                await descargarBlob(blob, `asistencia_mis_grupos_${new Date().toISOString().split('T')[0]}.json`);
+            } catch (error) {
+                console.error(error);
+                alert('No se pudo exportar el respaldo: ' + (error.message || 'error desconocido.'));
+            }
         }
 
-        function exportarExcel() {
-            if (typeof XLSX === 'undefined') return alert('No se pudo cargar la biblioteca de Excel. Comprueba la conexión.');
+        async function exportarExcel() {
+            if (typeof XLSX === 'undefined') return alert('No se pudo cargar el módulo local de Excel. Reinstala la versión actualizada de la aplicación.');
             const wb = XLSX.utils.book_new();
 
             // Hoja 1: Estudiantes
@@ -829,16 +844,18 @@
             XLSX.utils.book_append_sheet(wb, ws4, 'Asistencias');
 
             try {
-                XLSX.writeFile(wb, `asistencia_mis_grupos_${new Date().toISOString().split('T')[0]}.xlsx`);
+                const salida = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+                const blob = new Blob([salida], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+                await descargarBlob(blob, `asistencia_mis_grupos_${new Date().toISOString().split('T')[0]}.xlsx`);
             } catch (error) {
                 console.error(error);
                 alert('No se pudo exportar a Excel: ' + (error.message || 'error desconocido.'));
             }
         }
 
-        function exportarWord() {
+        async function exportarWord() {
             if (typeof htmlDocx === 'undefined' || typeof htmlDocx.asBlob !== 'function') {
-                return alert('No está disponible el conversor de Word. Comprueba la conexión.');
+                return alert('No está disponible el conversor local de Word. Reinstala la versión actualizada de la aplicación.');
             }
             let html = `
                 <html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
@@ -953,7 +970,7 @@
 
             try {
                 const converted = htmlDocx.asBlob(html);
-                descargarBlob(converted, `asistencia_mis_grupos_${new Date().toISOString().split('T')[0]}.docx`);
+                await descargarBlob(converted, `asistencia_mis_grupos_${new Date().toISOString().split('T')[0]}.docx`);
             } catch (error) {
                 console.error(error);
                 alert('No se pudo generar el documento Word: ' + (error.message || 'error desconocido.'));
