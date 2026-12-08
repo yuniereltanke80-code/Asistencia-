@@ -32,6 +32,14 @@ jobs:
           cp node_modules/html-docx-js/dist/html-docx.js www/lib/
           cp ../export-bridge.js ./export-bridge.js
           npx esbuild export-bridge.js --bundle --format=iife --platform=browser --outfile=www/lib/export-bridge.js
+          test -s www/lib/tesseract.min.js
+          test -s www/lib/worker.min.js
+          test -s www/lib/xlsx.full.min.js
+          test -s www/lib/mammoth.browser.min.js
+          test -s www/lib/html-docx.js
+          test -s www/lib/export-bridge.js
+          test -n "$(find www/lib/core -name 'tesseract-core*.js' -print -quit)"
+          test -n "$(find www/lib/lang -name 'spa.traineddata.gz' -print -quit)"
           npx cap add android
           sed -i 's/minSdkVersion = .*/minSdkVersion = 26/' android/variables.gradle
           npx cap sync android
