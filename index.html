@@ -351,7 +351,7 @@
         }
 
         function separarNombre(texto) {
-            const limpio = String(texto || '').replace(/\\s+/g, ' ').trim();
+            const limpio = String(texto || '').replace(/\s+/g, ' ').trim();
             if (!limpio) return null;
             const coma = limpio.indexOf(',');
             if (coma > 0 && coma < limpio.length - 1) {
@@ -452,7 +452,7 @@
                     if (typeof XLSX === 'undefined') throw new Error('No está disponible el lector de Excel.');
                     const workbook = XLSX.read(await file.arrayBuffer(), { type: 'array' });
                     const filas = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]], { header: 1, defval: '' });
-                    const normalizar = v => String(v || '').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase().trim();
+                    const normalizar = v => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
                     const cabecera = (filas[0] || []).map(normalizar);
                     const idxAp = cabecera.findIndex(v => v.includes('apellido'));
                     const idxNom = cabecera.findIndex(v => v === 'nombres' || v === 'nombre' || v.includes('nombre(s)'));
@@ -473,7 +473,7 @@
                 } else if (extension === 'docx') {
                     if (typeof mammoth === 'undefined') throw new Error('No está disponible el lector de Word.');
                     const result = await mammoth.extractRawText({ arrayBuffer: await file.arrayBuffer() });
-                    registros = result.value.split(/\\r?\\n/).map(separarNombre).filter(Boolean);
+                    registros = result.value.split(/\r?\n/).map(separarNombre).filter(Boolean);
                 } else if (['jpg', 'jpeg', 'png'].includes(extension)) {
                     if (typeof Tesseract === 'undefined') throw new Error('No está disponible el motor OCR.');
                     mostrarLoading(true, 'Leyendo imagen con OCR...');
@@ -485,9 +485,9 @@
                             }
                         }
                     });
-                    registros = text.split(/\\r?\\n/)
-                        .map(linea => linea.replace(/^\\s*\\d+[.)-]?\\s*/, '').trim())
-                        .filter(linea => linea.length > 3 && !/^pagina\\s+\\d+/i.test(linea))
+                    registros = text.split(/\r?\n/)
+                        .map(linea => linea.replace(/^\s*\d+[.)-]?\s*/, '').trim())
+                        .filter(linea => linea.length > 3 && !/^pagina\s+\d+/i.test(linea))
                         .map(separarNombre).filter(Boolean);
                 } else {
                     throw new Error('Formato no admitido. Usa Excel, DOCX o una imagen JPG/PNG.');
