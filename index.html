@@ -188,6 +188,13 @@
 
         <!-- SECCIÓN 2: CARGA DE ESTUDIANTES -->
         <div id="view-carga" class="tab-view bg-white p-4 rounded-b-lg shadow mb-4 hidden">
+            <h2 class="text-lg font-bold mb-3 text-blue-800">Grados y grupos</h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-2 p-3 bg-blue-50 border rounded mb-4">
+                <input id="nuevoGrado" type="text" placeholder="Grado (ej. 7mo)" class="border rounded px-3 py-2 text-sm">
+                <input id="nuevoGrupo" type="text" placeholder="Grupo (ej. A)" class="border rounded px-3 py-2 text-sm">
+                <button onclick="guardarGradoGrupo()" class="bg-blue-700 text-white rounded px-3 py-2 text-sm font-bold">+ Añadir y guardar</button>
+            </div>
+            <div id="listaGradosGrupos" class="text-sm mb-5 space-y-2"></div>
             <h2 class="text-lg font-bold mb-3 text-blue-800">Añadir Estudiantes</h2>
             <p class="text-sm text-gray-600 mb-3">
                 Sube Excel, Word o una foto de la lista. Revisa y corrige los apellidos y nombres antes de continuar.
@@ -196,9 +203,9 @@
             <div class="flex flex-col gap-3">
                 <input type="file" id="fileInput" accept=".xlsx,.xls,.docx,.jpg,.jpeg,.png"
                     class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100" />
-                <div class="flex gap-2">
-                    <input type="text" id="defaultGrupo" placeholder="Grupo (ej: 9no A)"
-                        class="flex-1 border rounded px-3 py-2 text-sm">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-2">
+                    <select id="defaultGrado" class="border rounded px-3 py-2 text-sm"><option value="">Selecciona grado</option></select>
+                    <select id="defaultGrupo" class="border rounded px-3 py-2 text-sm"><option value="">Selecciona grupo</option></select>
                     <button onclick="procesarArchivo()"
                         class="bg-blue-600 text-white px-4 py-2 rounded text-sm font-bold hover:bg-blue-700">
                         Procesar
@@ -228,7 +235,9 @@
         <!-- SECCIÓN 3: EVALUACIONES -->
         <div id="view-evaluaciones" class="tab-view bg-white p-4 rounded-b-lg shadow mb-4 hidden">
             <h2 class="text-lg font-bold mb-3 text-blue-800">Gestionar Evaluaciones</h2>
-            <div class="grid grid-cols-1 md:grid-cols-4 gap-2 mb-4 bg-gray-50 p-3 rounded border">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-2 mb-4 bg-gray-50 p-3 rounded border">
+                <select id="evalGrado" onchange="actualizarSelectorGrupo('evalGrado','evalGrupo')" class="border rounded px-3 py-2 text-sm"><option value="">Selecciona grado</option></select>
+                <select id="evalGrupo" class="border rounded px-3 py-2 text-sm"><option value="">Selecciona grupo</option></select>
                 <input type="text" id="evalTema" placeholder="Tema" class="border rounded px-3 py-2 text-sm">
                 <input type="date" id="evalFecha" class="border rounded px-3 py-2 text-sm">
                 <input type="number" id="evalNotaMax" placeholder="Nota Máx" value="5" class="border rounded px-3 py-2 text-sm">
@@ -260,6 +269,10 @@
         <!-- SECCIÓN 4: CALIFICACIONES -->
         <div id="view-calificaciones" class="tab-view bg-white p-4 rounded-b-lg shadow mb-4 hidden">
             <h2 class="text-lg font-bold mb-3 text-blue-800">Registro de Calificaciones</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-2 mb-3 p-3 bg-blue-50 border rounded">
+                <select id="calGrado" onchange="actualizarSelectorGrupo('calGrado','calGrupo'); renderizarTablaCalificaciones();" class="border rounded px-3 py-2 text-sm"><option value="">Selecciona grado</option></select>
+                <select id="calGrupo" onchange="renderizarTablaCalificaciones()" class="border rounded px-3 py-2 text-sm"><option value="">Selecciona grupo</option></select>
+            </div>
             <p class="text-xs text-gray-600 mb-2 bg-green-50 p-2 rounded border border-green-200">
                 💡 <strong>Importante:</strong> Al llenar la casilla <span class="text-amber-700 font-bold">Reeval</span>,
                 <strong>ambas notas (original y reevaluación) entran al promedio</strong>. Esto refleja que el estudiante venció el contenido y mejoró.
@@ -486,7 +499,9 @@
         // ============================================
         async function procesarArchivo() {
             const fileInput = document.getElementById('fileInput');
-            const grupoDefault = document.getElementById('defaultGrupo').value.trim() || 'Sin Grupo';
+            const gradoDefault = document.getElementById('defaultGrado').value;
+            const grupoDefault = document.getElementById('defaultGrupo').value;
+            if (!gradoDefault || !grupoDefault) return alert('Selecciona grado y grupo antes de importar la lista.');
             if (!fileInput.files.length) return alert('Selecciona un archivo primero.');
             const file = fileInput.files[0];
             const extension = file.name.split('.').pop().toLowerCase();
@@ -553,7 +568,7 @@
                     if (!duplicado) {
                         estudiantes.push({
                             id: 'est_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
-                            nombreCompleto: completo, apellidos, nombres, grupo: grupoDefault
+                            nombreCompleto: completo, apellidos, nombres, grado: gradoDefault, grupo: grupoDefault
                         });
                         nuevos++;
                     }
