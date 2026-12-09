@@ -829,7 +829,7 @@
         // ============================================
         async function exportarJSON() {
             try {
-                const data = { estudiantes, evaluaciones, calificaciones, asistencias, fecha: new Date().toISOString() };
+                const data = { grados, estudiantes, evaluaciones, calificaciones, asistencias, fecha: new Date().toISOString() };
                 const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json;charset=utf-8' });
                 await descargarBlob(blob, `asistencia_mis_grupos_${new Date().toISOString().split('T')[0]}.json`);
             } catch (error) {
@@ -844,6 +844,7 @@
 
             // Hoja 1: Estudiantes
             const datosEstudiantes = estudiantes.map(e => ({
+                'Grado': e.grado || 'Sin grado',
                 'Grupo': e.grupo,
                 'Apellidos': e.apellidos,
                 'Nombres': e.nombres,
@@ -854,6 +855,8 @@
 
             // Hoja 2: Evaluaciones
             const datosEvaluaciones = evaluaciones.map(e => ({
+                'Grado': e.grado || 'Sin grado',
+                'Grupo': e.grupo || 'Sin grupo',
                 'Tema': e.tema,
                 'Fecha': e.fecha,
                 'Nota Máxima': e.notaMax
@@ -875,6 +878,7 @@
 
                     datosCalificaciones.push({
                         'Estudiante': `${est.apellidos}, ${est.nombres}`,
+                        'Grado': est.grado || 'Sin grado',
                         'Grupo': est.grupo,
                         'Tema': ev.tema,
                         'Fecha': ev.fecha,
