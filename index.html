@@ -204,7 +204,7 @@
                 <input type="file" id="fileInput" accept=".xlsx,.xls,.docx,.jpg,.jpeg,.png"
                     class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100" />
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-2">
-                    <select id="defaultGrado" class="border rounded px-3 py-2 text-sm"><option value="">Selecciona grado</option></select>
+                    <select id="defaultGrado" onchange="actualizarSelectorGrupo('defaultGrado','defaultGrupo')" class="border rounded px-3 py-2 text-sm"><option value="">Selecciona grado</option></select>
                     <select id="defaultGrupo" class="border rounded px-3 py-2 text-sm"><option value="">Selecciona grupo</option></select>
                     <button onclick="procesarArchivo()"
                         class="bg-blue-600 text-white px-4 py-2 rounded text-sm font-bold hover:bg-blue-700">
