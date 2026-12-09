@@ -689,11 +689,20 @@
         function renderizarTablaCalificaciones() {
             const thead = document.getElementById('theadCalificaciones');
             const tbody = document.getElementById('tbodyCalificaciones');
+            const gradoSeleccionado = document.getElementById('calGrado').value;
+            const grupoSeleccionado = document.getElementById('calGrupo').value;
+            if (!gradoSeleccionado || !grupoSeleccionado) {
+                thead.innerHTML = '';
+                tbody.innerHTML = '<tr><td class="p-4 text-center text-gray-500">Selecciona un grado y un grupo para registrar las calificaciones.</td></tr>';
+                return;
+            }
+            const estudiantesFiltrados = estudiantes.filter(e => (e.grado || 'Sin grado') === gradoSeleccionado && e.grupo === grupoSeleccionado);
+            const evaluacionesFiltradas = evaluaciones.filter(e => (e.grado || 'Sin grado') === gradoSeleccionado && (e.grupo || 'Sin grupo') === grupoSeleccionado);
 
             let htmlThead = `<tr>
                 <th class="p-2 border sticky left-0 bg-blue-50 z-20 min-w-[150px]">Estudiante</th>
                 <th class="p-2 border min-w-[70px]">Grupo</th>`;
-            evaluaciones.forEach(ev => {
+            evaluacionesFiltradas.forEach(ev => {
                 htmlThead += `<th class="p-2 border min-w-[130px] text-center">
                     <div class="text-xs font-bold text-blue-800">${ev.tema}</div>
                     <div class="text-[10px] text-gray-500">${ev.fecha}</div>
@@ -705,10 +714,10 @@
             htmlThead += `<th class="p-2 border bg-green-50 text-green-800 font-bold min-w-[60px]">Prom.</th></tr>`;
             thead.innerHTML = htmlThead;
 
-            tbody.innerHTML = estudiantes.map(est => {
+            tbody.innerHTML = estudiantesFiltrados.map(est => {
                 let sumaNotas = 0, countNotas = 0, celdasEvals = '';
 
-                evaluaciones.forEach(ev => {
+                evaluacionesFiltradas.forEach(ev => {
                     const key = `${est.id}_${ev.id}`;
                     const cal = calificaciones[key] || { nota: '', reeval: '' };
 
