@@ -220,6 +220,7 @@
                     <table class="w-full text-sm text-left">
                         <thead class="bg-gray-100 sticky top-0">
                             <tr>
+                                <th class="p-2">Grado</th>
                                 <th class="p-2">Grupo</th>
                                 <th class="p-2">Apellidos</th>
                                 <th class="p-2">Nombres</th>
@@ -563,7 +564,7 @@
                     const nombres = String(registro.nombres || '').trim();
                     if (!apellidos && !nombres) return;
                     const completo = [apellidos, nombres].filter(Boolean).join(' ').trim();
-                    const duplicado = estudiantes.some(e => e.grupo === grupoDefault &&
+                    const duplicado = estudiantes.some(e => (e.grado || 'Sin grado') === gradoDefault && e.grupo === grupoDefault &&
                         [e.apellidos, e.nombres].filter(Boolean).join(' ').toLowerCase() === completo.toLowerCase());
                     if (!duplicado) {
                         estudiantes.push({
@@ -605,6 +606,7 @@
             document.getElementById('countEstudiantes').innerText = estudiantes.length;
             tbody.innerHTML = estudiantes.map(est => `
                 <tr class="border-b hover:bg-blue-50">
+                    <td class="p-2"><input class="preview-input" aria-label="Grado" value="${escaparHTML(est.grado || 'Sin grado')}" onchange="editarEstudiante('${est.id}','grado',this.value)"></td>
                     <td class="p-2"><input class="preview-input" aria-label="Grupo" value="${escaparHTML(est.grupo)}" onchange="editarEstudiante('${est.id}','grupo',this.value)"></td>
                     <td class="p-2"><input class="preview-input" aria-label="Apellidos" placeholder="Apellidos" value="${escaparHTML(est.apellidos)}" onchange="editarEstudiante('${est.id}','apellidos',this.value)"></td>
                     <td class="p-2"><input class="preview-input" aria-label="Nombres" placeholder="Nombres" value="${escaparHTML(est.nombres)}" onchange="editarEstudiante('${est.id}','nombres',this.value)"></td>
@@ -615,7 +617,7 @@
 
         function editarEstudiante(id, campo, valor) {
             const est = estudiantes.find(e => e.id === id);
-            if (!est || !['grupo', 'apellidos', 'nombres'].includes(campo)) return;
+            if (!est || !['grado', 'grupo', 'apellidos', 'nombres'].includes(campo)) return;
             est[campo] = valor.trim();
             est.nombreCompleto = [est.apellidos, est.nombres].filter(Boolean).join(' ');
             guardarTodo();
@@ -667,7 +669,7 @@
             );
             tbody.innerHTML = filtradas.map(ev => `
                 <tr class="border-b hover:bg-gray-50">
-                    <td class="p-2 font-medium">${ev.tema}</td>
+                    <td class="p-2 font-medium">${ev.grado || 'Sin grado'} / ${ev.grupo || 'Sin grupo'} — ${ev.tema}</td>
                     <td class="p-2 text-gray-600">${ev.fecha}</td>
                     <td class="p-2 text-center">${ev.notaMax}</td>
                     <td class="p-2">
