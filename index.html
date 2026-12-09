@@ -635,12 +635,13 @@
         // EVALUACIONES
         // ============================================
         function agregarEvaluacion() {
+            const grado = document.getElementById('evalGrado').value;
+            const grupo = document.getElementById('evalGrupo').value;
             const tema = document.getElementById('evalTema').value.trim();
             const fecha = document.getElementById('evalFecha').value;
             const notaMax = document.getElementById('evalNotaMax').value || 5;
-            if (!tema || !fecha) return alert('Completa el tema y la fecha.');
-
-            evaluaciones.push({ id: 'eval_' + Date.now(), tema, fecha, notaMax });
+            if (!grado || !grupo || !tema || !fecha) return alert('Selecciona grado y grupo y completa tema y fecha.');
+            evaluaciones.push({ id: 'eval_' + Date.now(), grado, grupo, tema, fecha, notaMax });
             evaluaciones.sort((a, b) => new Date(a.fecha) - new Date(b.fecha));
             guardarTodo();
             renderizarEvaluaciones();
