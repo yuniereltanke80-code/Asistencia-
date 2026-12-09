@@ -316,6 +316,7 @@
         let evaluaciones = JSON.parse(localStorage.getItem('evaluaciones')) || [];
         let calificaciones = JSON.parse(localStorage.getItem('calificaciones')) || {};
         let asistencias = JSON.parse(localStorage.getItem('asistencias')) || {};
+        let grados = JSON.parse(localStorage.getItem('grados')) || [];
 
         // ============================================
         // INICIALIZACIÓN
@@ -325,6 +326,7 @@
             renderizarPreviewEstudiantes();
             renderizarEvaluaciones();
             actualizarSelectorGrupos();
+            inicializarGradosGrupos();
         });
 
         function guardarTodo() {
@@ -332,8 +334,46 @@
             localStorage.setItem('evaluaciones', JSON.stringify(evaluaciones));
             localStorage.setItem('calificaciones', JSON.stringify(calificaciones));
             localStorage.setItem('asistencias', JSON.stringify(asistencias));
+            localStorage.setItem('grados', JSON.stringify(grados));
         }
 
+        function inicializarGradosGrupos() {
+            estudiantes.forEach(e => {
+                e.grado = e.grado || "Sin grado"; e.grupo = e.grupo || "Sin grupo";
+                let g = grados.find(x => x.nombre === e.grado);
+                if (!g) { g = { nombre: e.grado, grupos: [] }; grados.push(g); }
+                if (!g.grupos.includes(e.grupo)) g.grupos.push(e.grupo);
+            });
+            guardarTodo(); renderizarGradosGrupos(); actualizarSelectoresAcademicos();
+        }
+        function guardarGradoGrupo() {
+            const nombre = document.getElementById("nuevoGrado").value.trim();
+            const grupo = document.getElementById("nuevoGrupo").value.trim();
+            if (!nombre || !grupo) return alert("Escribe el grado y el grupo.");
+            let g = grados.find(x => x.nombre.toLowerCase() === nombre.toLowerCase());
+            if (!g) { g = { nombre, grupos: [] }; grados.push(g); }
+            if (g.grupos.some(x => x.toLowerCase() === grupo.toLowerCase())) return alert("Ese grupo ya existe en ese grado.");
+            g.grupos.push(grupo); g.grupos.sort(); grados.sort((a,b) => a.nombre.localeCompare(b.nombre, "es"));
+            guardarTodo(); renderizarGradosGrupos(); actualizarSelectoresAcademicos();
+            document.getElementById("nuevoGrupo").value = ""; alert("Grado y grupo guardados correctamente.");
+        }
+        function renderizarGradosGrupos() {
+            document.getElementById("listaGradosGrupos").innerHTML = grados.map(g => "<div class=\"border rounded p-2\"><strong>" + escaparHTML(g.nombre) + "</strong><div class=\"text-gray-600\">Grupos: " + g.grupos.map(escaparHTML).join(", ") + "</div></div>").join("") || "<p class=\"text-gray-500\">Todavía no has añadido grados y grupos.</p>";
+        }
+        function actualizarSelectoresAcademicos() {
+            ["defaultGrado","evalGrado","calGrado"].forEach(id => {
+                const el = document.getElementById(id), previo = el.value;
+                el.innerHTML = "<option value=\"\">Selecciona grado</option>" + grados.map(g => "<option value=\"" + escaparHTML(g.nombre) + "\">" + escaparHTML(g.nombre) + "</option>").join("");
+                if (grados.some(g => g.nombre === previo)) el.value = previo;
+            });
+            actualizarSelectorGrupo("defaultGrado","defaultGrupo"); actualizarSelectorGrupo("evalGrado","evalGrupo"); actualizarSelectorGrupo("calGrado","calGrupo");
+        }
+        function actualizarSelectorGrupo(idGrado,idGrupo) {
+            const grado = document.getElementById(idGrado).value, sel = document.getElementById(idGrupo), previo = sel.value;
+            const g = grados.find(x => x.nombre === grado), grupos = g ? g.grupos : [];
+            sel.innerHTML = "<option value=\"\">Selecciona grupo</option>" + grupos.map(x => "<option value=\"" + escaparHTML(x) + "\">" + escaparHTML(x) + "</option>").join("");
+            if (grupos.includes(previo)) sel.value = previo;
+        }
         function escaparHTML(valor) {
             return String(valor ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
         }
