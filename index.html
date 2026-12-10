@@ -746,6 +746,10 @@
             htmlThead += `<th class="p-2 border bg-green-50 text-green-800 font-bold min-w-[60px]">Prom.</th></tr>`;
             thead.innerHTML = htmlThead;
 
+            if (!estudiantesFiltrados.length) {
+                tbody.innerHTML = '<tr><td colspan="100" class="p-4 text-center text-gray-500">No hay estudiantes registrados en este grado y grupo.</td></tr>';
+                return;
+            }
             tbody.innerHTML = estudiantesFiltrados.map(est => {
                 let sumaNotas = 0, countNotas = 0, celdasEvals = '';
 
