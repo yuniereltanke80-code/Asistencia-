@@ -183,6 +183,7 @@
                 <table class="w-full text-sm text-left">
                     <thead class="bg-blue-50 sticky top-0">
                         <tr>
+                            <th class="p-2 text-center">N.º</th>
                             <th class="p-2">Estudiante</th>
                             <th class="p-2 text-center">Presente</th>
                             <th class="p-2 text-center">Observación</th>
@@ -552,15 +553,16 @@
             const tbody = document.getElementById('tablaAsistencia');
 
             if (!grupo) {
-                tbody.innerHTML = '<tr><td colspan="3" class="p-4 text-center text-gray-500">Selecciona un grupo para ver la asistencia</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="4" class="p-4 text-center text-gray-500">Selecciona un grupo para ver la asistencia</td></tr>';
                 return;
             }
 
             const estudiantesGrupo = estudiantes.filter(e => e.grupo === grupo);
-            tbody.innerHTML = estudiantesGrupo.map(est => {
+            tbody.innerHTML = estudiantesGrupo.map((est, indice) => {
                 const key = `${fecha}_${grupo}_${est.id}`;
                 const asist = asistencias[key] || { presente: true, obs: '' };
                 return `<tr class="border-b hover:bg-gray-50">
+                    <td class="p-2 text-center font-bold text-blue-700">${indice + 1}</td>
                     <td class="p-2 font-medium">${est.apellidos}, ${est.nombres}</td>
                     <td class="p-2 text-center">
                         <input type="checkbox" class="asistencia-check" 
@@ -829,6 +831,7 @@
             const evaluacionesFiltradas = evaluaciones.filter(e => (e.grado || 'Sin grado') === gradoSeleccionado && ((e.grupo || 'Sin grupo') === grupoSeleccionado || e.grupo === '*'));
 
             let htmlThead = `<tr>
+                <th class="p-2 border bg-blue-50 text-center w-12">N.º</th>
                 <th class="p-2 border sticky left-0 bg-blue-50 z-20 min-w-[150px]">Estudiante</th>
                 <th class="p-2 border min-w-[70px]">Grupo</th>`;
             evaluacionesFiltradas.forEach(ev => {
@@ -847,7 +850,7 @@
                 tbody.innerHTML = '<tr><td colspan="100" class="p-4 text-center text-gray-500">No hay estudiantes registrados en este grado y grupo.</td></tr>';
                 return;
             }
-            tbody.innerHTML = estudiantesFiltrados.map(est => {
+            tbody.innerHTML = estudiantesFiltrados.map((est, indice) => {
                 let sumaNotas = 0, countNotas = 0, celdasEvals = '';
 
                 evaluacionesFiltradas.forEach(ev => {
@@ -885,6 +888,7 @@
                     : 'text-gray-400';
 
                 return `<tr class="hover:bg-gray-50">
+                    <td class="p-2 border text-center font-bold text-blue-700">${indice + 1}</td>
                     <td class="p-2 border sticky left-0 bg-white font-medium text-sm">
                         ${est.apellidos}, ${est.nombres}
                     </td>
