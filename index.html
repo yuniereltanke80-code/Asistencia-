@@ -536,13 +536,14 @@
                     const result = await mammoth.extractRawText({ arrayBuffer: await file.arrayBuffer() });
                     registros = result.value.split(/\r?\n/).map(separarNombre).filter(Boolean);
                 } else if (['jpg', 'jpeg', 'png'].includes(extension)) {
-                    if (typeof Tesseract === 'undefined') throw new Error('No está disponible el motor OCR.');
-                    mostrarLoading(true, 'Leyendo imagen con OCR...');
-                    const { data: { text } } = await Tesseract.recognize(file, 'spa', {
-                        workerPath: 'lib/worker.min.js',
-                        langPath: 'lib/lang',
-                        corePath: 'lib/core',
+                    if (typeof Tesseract === 'undefined' || typeof Tesseract.createWorker !== 'function') throw new Error('No está disponible el motor OCR local.');
+                    mostrarLoading(true, 'Preparando OCR en español...');
+                    const worker = await Tesseract.createWorker('spa', 1, {
+                        workerPath: new URL('lib/worker.min.js', document.baseURI).href,
+                        langPath: new URL('lib/lang/', document.baseURI).href,
+                        corePath: new URL('lib/core/', document.baseURI).href,
                         workerBlobURL: false,
+                        gzip: true,
                         logger: m => {
                             if (m.status === 'recognizing text' || m.status === 'loading tesseract core' || m.status === 'loading language traineddata') {
                                 const pct = Math.round((m.progress || 0) * 100);
@@ -551,7 +552,15 @@
                             }
                         }
                     });
-                    registros = text.split(/\r?\n/)
+                    let textoOCR = '';
+                    try {
+                        const resultadoOCR = await worker.recognize(file);
+                        textoOCR = resultadoOCR.data.text || '';
+                    } finally {
+                        await worker.terminate();
+                    }
+                    if (!textoOCR.trim()) throw new Error('El OCR no pudo detectar texto. Usa una foto nítida, bien iluminada y con la lista de frente.');
+                    registros = textoOCR.split(/\r?\n/)
                         .map(linea => linea.replace(/^\s*\d+[.)-]?\s*/, '').trim())
                         .filter(linea => linea.length > 3 && !/^pagina\s+\d+/i.test(linea))
                         .map(separarNombre).filter(Boolean);
