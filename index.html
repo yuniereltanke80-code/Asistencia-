@@ -131,10 +131,17 @@
                 <button class="bg-green-500 hover:bg-green-600 text-white px-3 py-1 rounded text-sm font-medium">
                     💾 Exportar ▼
                 </button>
-                <div class="dropdown-content">
-                    <a href="#" onclick="exportarJSON(); return false;">📄 JSON (Respaldo)</a>
-                    <a href="#" onclick="exportarExcel(); return false;">📊 Excel (.xlsx)</a>
-                    <a href="#" onclick="exportarWord(); return false;">📝 Word (.docx)</a>
+                <div class="dropdown-content" style="min-width:260px;padding:12px;max-height:75vh;overflow-y:auto">
+                    <div class="font-bold text-sm mb-2">Alcance de la exportación</div>
+                    <select id="exportModo" onchange="actualizarSelectorGrupo('exportGrado','exportGrupo')" class="border rounded px-2 py-2 text-sm w-full mb-2">
+                        <option value="todos">Todos los grados y grupos</option>
+                        <option value="grupo">Un grado y grupo específico</option>
+                    </select>
+                    <select id="exportGrado" onchange="actualizarSelectorGrupo('exportGrado','exportGrupo')" class="border rounded px-2 py-2 text-sm w-full mb-2"><option value="">Selecciona grado</option></select>
+                    <select id="exportGrupo" class="border rounded px-2 py-2 text-sm w-full mb-3"><option value="">Selecciona grupo</option></select>
+                    <button onclick="exportarJSON()" class="w-full text-left text-sm py-2">📄 Respaldo completo JSON</button>
+                    <button onclick="exportarExcel()" class="w-full text-left text-sm py-2">📊 Exportar Excel (.xlsx)</button>
+                    <button onclick="exportarWord()" class="w-full text-left text-sm py-2">📝 Exportar Word (.docx)</button>
                 </div>
             </div>
         </header>
@@ -271,8 +278,9 @@
         <div id="view-calificaciones" class="tab-view bg-white p-4 rounded-b-lg shadow mb-4 hidden">
             <h2 class="text-lg font-bold mb-3 text-blue-800">Registro de Calificaciones</h2>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-2 mb-3 p-3 bg-blue-50 border rounded">
-                <select id="calGrado" onchange="actualizarSelectorGrupo('calGrado','calGrupo'); renderizarTablaCalificaciones();" class="border rounded px-3 py-2 text-sm"><option value="">Selecciona grado</option></select>
-                <select id="calGrupo" onchange="renderizarTablaCalificaciones()" class="border rounded px-3 py-2 text-sm"><option value="">Selecciona grupo</option></select>
+                <select id="calGrado" onchange="actualizarSelectorGrupo('calGrado','calGrupo'); limpiarBusquedaCalificaciones();" class="border rounded px-3 py-2 text-sm"><option value="">Selecciona grado</option></select>
+                <select id="calGrupo" onchange="limpiarBusquedaCalificaciones()" class="border rounded px-3 py-2 text-sm"><option value="">Selecciona grupo</option></select>
+                <button onclick="buscarCalificaciones()" class="bg-blue-700 text-white rounded px-3 py-2 text-sm font-bold">🔍 Buscar</button>
             </div>
             <p class="text-xs text-gray-600 mb-2 bg-green-50 p-2 rounded border border-green-200">
                 💡 <strong>Importante:</strong> Al llenar la casilla <span class="text-amber-700 font-bold">Reeval</span>,
@@ -331,6 +339,7 @@
         let calificaciones = JSON.parse(localStorage.getItem('calificaciones')) || {};
         let asistencias = JSON.parse(localStorage.getItem('asistencias')) || {};
         let grados = JSON.parse(localStorage.getItem('grados')) || [];
+        let calificacionesBuscadas = false;
 
         // ============================================
         // INICIALIZACIÓN
@@ -380,7 +389,7 @@
                 el.innerHTML = "<option value=\"\">Selecciona grado</option>" + grados.map(g => "<option value=\"" + escaparHTML(g.nombre) + "\">" + escaparHTML(g.nombre) + "</option>").join("");
                 if (grados.some(g => g.nombre === previo)) el.value = previo;
             });
-            actualizarSelectorGrupo("defaultGrado","defaultGrupo"); actualizarSelectorGrupo("evalGrado","evalGrupo"); actualizarSelectorGrupo("calGrado","calGrupo");
+            actualizarSelectorGrupo("defaultGrado","defaultGrupo"); actualizarSelectorGrupo("evalGrado","evalGrupo"); actualizarSelectorGrupo("calGrado","calGrupo"); actualizarSelectorGrupo("exportGrado","exportGrupo");
         }
         function actualizarSelectorGrupo(idGrado,idGrupo) {
             const grado = document.getElementById(idGrado).value, sel = document.getElementById(idGrupo), previo = sel.value;
@@ -697,12 +706,24 @@
         // ============================================
         // CALIFICACIONES (AMBAS NOTAS CUENTAN)
         // ============================================
+        function limpiarBusquedaCalificaciones() {
+            calificacionesBuscadas = false;
+            document.getElementById('theadCalificaciones').innerHTML = '';
+            document.getElementById('tbodyCalificaciones').innerHTML = '<tr><td class="p-4 text-center text-gray-500">Selecciona grado y grupo y pulsa Buscar.</td></tr>';
+        }
+        function buscarCalificaciones() {
+            const grado = document.getElementById('calGrado').value;
+            const grupo = document.getElementById('calGrupo').value;
+            if (!grado || !grupo) return alert('Selecciona un grado y un grupo antes de buscar.');
+            calificacionesBuscadas = true;
+            renderizarTablaCalificaciones();
+        }
         function renderizarTablaCalificaciones() {
             const thead = document.getElementById('theadCalificaciones');
             const tbody = document.getElementById('tbodyCalificaciones');
             const gradoSeleccionado = document.getElementById('calGrado').value;
             const grupoSeleccionado = document.getElementById('calGrupo').value;
-            if (!gradoSeleccionado || !grupoSeleccionado) {
+            if (!calificacionesBuscadas || !gradoSeleccionado || !grupoSeleccionado) {
                 thead.innerHTML = '';
                 tbody.innerHTML = '<tr><td class="p-4 text-center text-gray-500">Selecciona un grado y un grupo para registrar las calificaciones.</td></tr>';
                 return;
