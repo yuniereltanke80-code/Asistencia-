@@ -915,8 +915,8 @@
 
             // Hoja 3: Calificaciones
             const datosCalificaciones = [];
-            estudiantes.forEach(est => {
-                evaluaciones.forEach(ev => {
+            estudiantesExport.forEach(est => {
+                evaluacionesExport.forEach(ev => {
                     const key = `${est.id}_${ev.id}`;
                     const cal = calificaciones[key] || { nota: '', reeval: '' };
                     
