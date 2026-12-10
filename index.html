@@ -384,7 +384,7 @@
             document.getElementById("listaGradosGrupos").innerHTML = grados.map(g => "<div class=\"border rounded p-2\"><strong>" + escaparHTML(g.nombre) + "</strong><div class=\"text-gray-600\">Grupos: " + g.grupos.map(escaparHTML).join(", ") + "</div></div>").join("") || "<p class=\"text-gray-500\">Todavía no has añadido grados y grupos.</p>";
         }
         function actualizarSelectoresAcademicos() {
-            ["defaultGrado","evalGrado","calGrado"].forEach(id => {
+            ["defaultGrado","evalGrado","calGrado","exportGrado"].forEach(id => {
                 const el = document.getElementById(id), previo = el.value;
                 el.innerHTML = "<option value=\"\">Selecciona grado</option>" + grados.map(g => "<option value=\"" + escaparHTML(g.nombre) + "\">" + escaparHTML(g.nombre) + "</option>").join("");
                 if (grados.some(g => g.nombre === previo)) el.value = previo;
@@ -857,6 +857,22 @@
         // ============================================
         // EXPORTAR DATOS
         // ============================================
+        function obtenerDatosExportacion() {
+            const modo = document.getElementById('exportModo')?.value || 'todos';
+            if (modo === 'todos') return { estudiantesExport: estudiantes.slice(), evaluacionesExport: evaluaciones.slice(), etiqueta: 'todos_los_grupos' };
+            const grado = document.getElementById('exportGrado').value;
+            const grupo = document.getElementById('exportGrupo').value;
+            if (!grado || !grupo) {
+                alert('Selecciona el grado y el grupo que deseas exportar.');
+                return null;
+            }
+            return {
+                estudiantesExport: estudiantes.filter(e => (e.grado || 'Sin grado') === grado && e.grupo === grupo),
+                evaluacionesExport: evaluaciones.filter(e => (e.grado || 'Sin grado') === grado && (e.grupo || 'Sin grupo') === grupo),
+                etiqueta: (grado + '_' + grupo).replace(/[^a-z0-9_-]/gi, '_')
+            };
+        }
+
         async function exportarJSON() {
             try {
                 const data = { grados, estudiantes, evaluaciones, calificaciones, asistencias, fecha: new Date().toISOString() };
@@ -870,10 +886,13 @@
 
         async function exportarExcel() {
             if (typeof XLSX === 'undefined') return alert('No se pudo cargar el módulo local de Excel. Reinstala la versión actualizada de la aplicación.');
+            const filtro = obtenerDatosExportacion();
+            if (!filtro) return;
+            const { estudiantesExport, evaluacionesExport, etiqueta } = filtro;
             const wb = XLSX.utils.book_new();
 
             // Hoja 1: Estudiantes
-            const datosEstudiantes = estudiantes.map(e => ({
+            const datosEstudiantes = estudiantesExport.map(e => ({
                 'Grado': e.grado || 'Sin grado',
                 'Grupo': e.grupo,
                 'Apellidos': e.apellidos,
@@ -884,7 +903,7 @@
             XLSX.utils.book_append_sheet(wb, ws1, 'Estudiantes');
 
             // Hoja 2: Evaluaciones
-            const datosEvaluaciones = evaluaciones.map(e => ({
+            const datosEvaluaciones = evaluacionesExport.map(e => ({
                 'Grado': e.grado || 'Sin grado',
                 'Grupo': e.grupo || 'Sin grupo',
                 'Tema': e.tema,
@@ -928,7 +947,7 @@
                 const fecha = partes[0];
                 const grupo = partes[1];
                 const estId = partes.slice(2).join('_');
-                const est = estudiantes.find(e => e.id === estId);
+                const est = estudiantesExport.find(e => e.id === estId);
                 const asist = asistencias[key];
 
                 if (est) {
@@ -947,7 +966,7 @@
             try {
                 const salida = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
                 const blob = new Blob([salida], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-                await descargarBlob(blob, `asistencia_mis_grupos_${new Date().toISOString().split('T')[0]}.xlsx`);
+                await descargarBlob(blob, `asistencia_${etiqueta}_${new Date().toISOString().split('T')[0]}.xlsx`);
             } catch (error) {
                 console.error(error);
                 alert('No se pudo exportar a Excel: ' + (error.message || 'error desconocido.'));
@@ -958,6 +977,9 @@
             if (typeof htmlDocx === 'undefined' || typeof htmlDocx.asBlob !== 'function') {
                 return alert('No está disponible el conversor local de Word. Reinstala la versión actualizada de la aplicación.');
             }
+            const filtro = obtenerDatosExportacion();
+            if (!filtro) return;
+            const { estudiantesExport, evaluacionesExport, etiqueta } = filtro;
             let html = `
                 <html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
                 <head><meta charset='utf-8'><title>Control Académico</title></head>
@@ -974,7 +996,7 @@
                         </tr>
             `;
             
-            estudiantes.forEach(est => {
+            estudiantesExport.forEach(est => {
                 html += `<tr>
                     <td style="padding: 8px;">${est.grupo}</td>
                     <td style="padding: 8px;">${est.apellidos}</td>
@@ -992,7 +1014,7 @@
                         </tr>
             `;
             
-            evaluaciones.forEach(ev => {
+            evaluacionesExport.forEach(ev => {
                 html += `<tr>
                     <td style="padding: 8px;">${ev.tema}</td>
                     <td style="padding: 8px;">${ev.fecha}</td>
@@ -1014,8 +1036,8 @@
                         </tr>
             `;
             
-            estudiantes.forEach(est => {
-                evaluaciones.forEach(ev => {
+            estudiantesExport.forEach(est => {
+                evaluacionesExport.forEach(ev => {
                     const key = `${est.id}_${ev.id}`;
                     const cal = calificaciones[key] || { nota: '', reeval: '' };
                     
@@ -1053,7 +1075,7 @@
                 const fecha = partes[0];
                 const grupo = partes[1];
                 const estId = partes.slice(2).join('_');
-                const est = estudiantes.find(e => e.id === estId);
+                const est = estudiantesExport.find(e => e.id === estId);
                 const asist = asistencias[key];
 
                 if (est) {
@@ -1071,7 +1093,7 @@
 
             try {
                 const converted = htmlDocx.asBlob(html);
-                await descargarBlob(converted, `asistencia_mis_grupos_${new Date().toISOString().split('T')[0]}.docx`);
+                await descargarBlob(converted, `asistencia_${etiqueta}_${new Date().toISOString().split('T')[0]}.docx`);
             } catch (error) {
                 console.error(error);
                 alert('No se pudo generar el documento Word: ' + (error.message || 'error desconocido.'));
