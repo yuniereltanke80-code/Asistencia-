@@ -490,9 +490,17 @@
             if (window.Tesseract) return Promise.resolve();
             if (!promesaCargaOCR) promesaCargaOCR = new Promise((resolve, reject) => {
                 const script = document.createElement('script');
-                script.src = 'lib/tesseract.min.js';
-                script.onload = resolve;
-                script.onerror = () => { promesaCargaOCR = null; reject(new Error('No se pudo cargar el motor OCR local.')); };
+                script.src = new URL('lib/tesseract.min.js', document.baseURI).href;
+                const limite = setTimeout(() => {
+                    promesaCargaOCR = null;
+                    reject(new Error('El motor OCR tardó demasiado en cargarse. Comprueba que la aplicación esté instalada con todos sus archivos.'));
+                }, 20000);
+                script.onload = () => { clearTimeout(limite); resolve(); };
+                script.onerror = () => {
+                    clearTimeout(limite);
+                    promesaCargaOCR = null;
+                    reject(new Error('No se pudo cargar lib/tesseract.min.js. Es posible que el APK no incluya los archivos OCR.'));
+                };
                 document.head.appendChild(script);
             });
             return promesaCargaOCR;
@@ -645,27 +653,34 @@
                 } else if (['jpg', 'jpeg', 'png'].includes(extension)) {
                     await cargarScriptOCR();
                     if (typeof Tesseract === 'undefined' || typeof Tesseract.createWorker !== 'function') throw new Error('No está disponible el motor OCR local.');
-                    mostrarLoading(true, 'Preparando OCR en español...');
-                    const worker = await Tesseract.createWorker('spa', 1, {
+                    mostrarLoading(true, 'Iniciando el motor OCR en español...');
+                    let worker;
+                    const inicioWorker = Tesseract.createWorker('spa', 1, {
                         workerPath: new URL('lib/worker.min.js', document.baseURI).href,
                         langPath: new URL('lib/lang/', document.baseURI).href,
                         corePath: new URL('lib/core/', document.baseURI).href,
-                        workerBlobURL: false,
+                        workerBlobURL: true,
                         gzip: true,
                         logger: m => {
-                            if (m.status === 'recognizing text' || m.status === 'loading tesseract core' || m.status === 'loading language traineddata') {
-                                const pct = Math.round((m.progress || 0) * 100);
-                                document.getElementById('progressBar').style.width = `${pct}%`;
-                                document.getElementById('loadingText').innerText = `OCR: ${m.status} ${pct}%`;
-                            }
+                            const pct = Math.round((m.progress || 0) * 100);
+                            document.getElementById('progressBar').style.width = `${pct}%`;
+                            document.getElementById('loadingText').innerText = `OCR: ${m.status || 'procesando'} ${pct}%`;
                         }
                     });
+                    worker = await Promise.race([
+                        inicioWorker,
+                        new Promise((_, reject) => setTimeout(() => reject(new Error('El motor OCR no pudo inicializarse en 60 segundos. Comprueba la conexión a Internet para la primera carga y vuelve a intentarlo.')), 60000))
+                    ]);
                     let textoOCR = '';
                     try {
-                        const resultadoOCR = await worker.recognize(file);
+                        document.getElementById('loadingText').innerText = 'OCR: reconociendo los nombres de la fotografía...';
+                        const resultadoOCR = await Promise.race([
+                            worker.recognize(file),
+                            new Promise((_, reject) => setTimeout(() => reject(new Error('El reconocimiento de la imagen superó el tiempo límite. Prueba con una foto más pequeña y nítida.')), 90000))
+                        ]);
                         textoOCR = resultadoOCR.data.text || '';
                     } finally {
-                        await worker.terminate();
+                        if (worker) await worker.terminate();
                     }
                     if (!textoOCR.trim()) throw new Error('El OCR no pudo detectar texto. Usa una foto nítida, bien iluminada y con la lista de frente.');
                     registros = textoOCR.split(/\r?\n/)
