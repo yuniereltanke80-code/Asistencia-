@@ -202,6 +202,17 @@
                 <button onclick="guardarGradoGrupo()" class="bg-blue-700 text-white rounded px-3 py-2 text-sm font-bold">+ Añadir y guardar</button>
             </div>
             <div id="listaGradosGrupos" class="text-sm mb-5 space-y-2"></div>
+            <div class="border rounded-lg p-3 mb-5 bg-green-50">
+                <h3 class="font-semibold text-green-800 mb-2">Añadir estudiante manualmente</h3>
+                <p class="text-xs text-gray-600 mb-2">Selecciona el grado y grupo, escribe los apellidos y nombres y guarda.</p>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
+                    <select id="manualGrado" onchange="actualizarSelectorGrupo('manualGrado','manualGrupo')" class="border rounded px-3 py-2 text-sm"><option value="">Selecciona grado</option></select>
+                    <select id="manualGrupo" class="border rounded px-3 py-2 text-sm"><option value="">Selecciona grupo</option></select>
+                    <input id="manualApellidos" type="text" placeholder="Apellidos" class="border rounded px-3 py-2 text-sm">
+                    <input id="manualNombres" type="text" placeholder="Nombres" class="border rounded px-3 py-2 text-sm">
+                    <button onclick="agregarEstudianteManual()" class="md:col-span-2 bg-green-700 hover:bg-green-800 text-white rounded px-3 py-2 text-sm font-bold">＋ Guardar estudiante en el grupo</button>
+                </div>
+            </div>
             <h2 class="text-lg font-bold mb-3 text-blue-800">Añadir Estudiantes</h2>
             <p class="text-sm text-gray-600 mb-3">
                 Sube Excel, Word o una foto de la lista. Revisa y corrige los apellidos y nombres antes de continuar.
@@ -381,10 +392,83 @@
             document.getElementById("nuevoGrupo").value = ""; alert("Grado y grupo guardados correctamente.");
         }
         function renderizarGradosGrupos() {
-            document.getElementById("listaGradosGrupos").innerHTML = grados.map(g => "<div class=\"border rounded p-2\"><strong>" + escaparHTML(g.nombre) + "</strong><div class=\"text-gray-600\">Grupos: " + g.grupos.map(escaparHTML).join(", ") + "</div></div>").join("") || "<p class=\"text-gray-500\">Todavía no has añadido grados y grupos.</p>";
+            const contenedor = document.getElementById("listaGradosGrupos");
+            contenedor.innerHTML = grados.map(g => "<div class=\"border rounded p-3\"><strong>" + escaparHTML(g.nombre) + "</strong><div class=\"mt-2 space-y-2\">" + g.grupos.map(gr => {
+                const n = estudiantes.filter(e => (e.grado || "Sin grado") === g.nombre && e.grupo === gr).length;
+                const gn = escaparHTML(g.nombre), grn = escaparHTML(gr);
+                return "<div class=\"flex flex-wrap items-center justify-between gap-2 bg-gray-50 rounded p-2\"><span>" + grn + " <span class=\"text-xs text-gray-500\">(" + n + " estudiantes)</span></span><span class=\"flex gap-2\"><button onclick=\"editarGrupo(decodeURIComponent('" + encodeURIComponent(g.nombre) + "'),decodeURIComponent('" + encodeURIComponent(gr) + "'))\" class=\"bg-amber-500 text-white rounded px-3 py-1 text-xs\">✏️ Editar</button><button onclick=\"eliminarGrupo(decodeURIComponent('" + encodeURIComponent(g.nombre) + "'),decodeURIComponent('" + encodeURIComponent(gr) + "'))\" class=\"bg-red-600 text-white rounded px-3 py-1 text-xs\">🗑 Eliminar</button></span></div>";
+            }).join("") + "</div></div>").join("") || "<p class=\"text-gray-500\">Todavía no has añadido grados y grupos.</p>";
+        }
+        function editarGrupo(gradoActual, grupoActual) {
+            const nuevoGrado = prompt("Editar grado:", gradoActual);
+            if (nuevoGrado === null) return;
+            const nuevoGrupo = prompt("Editar nombre del grupo:", grupoActual);
+            if (nuevoGrupo === null) return;
+            const ng = nuevoGrado.trim(), nr = nuevoGrupo.trim();
+            if (!ng || !nr) return alert("El grado y el grupo no pueden quedar vacíos.");
+            const origen = grados.find(x => x.nombre === gradoActual);
+            if (!origen || !origen.grupos.includes(grupoActual)) return alert("No se encontró el grupo.");
+            const destino = grados.find(x => x.nombre.toLowerCase() === ng.toLowerCase());
+            if (destino && destino.grupos.some(x => x.toLowerCase() === nr.toLowerCase()) && !(ng === gradoActual && nr === grupoActual)) return alert("Ya existe ese grupo en el grado indicado.");
+            let gDestino = destino;
+            if (!gDestino) { gDestino = { nombre: ng, grupos: [] }; grados.push(gDestino); }
+            if (origen === gDestino) {
+                origen.nombre = ng;
+                origen.grupos[origen.grupos.indexOf(grupoActual)] = nr;
+            } else {
+                origen.grupos = origen.grupos.filter(x => x !== grupoActual);
+                if (!gDestino.grupos.includes(nr)) gDestino.grupos.push(nr);
+            }
+            estudiantes.forEach(e => { if ((e.grado || "Sin grado") === gradoActual && e.grupo === grupoActual) { e.grado = ng; e.grupo = nr; } });
+            evaluaciones.forEach(e => { if ((e.grado || "Sin grado") === gradoActual && (e.grupo || "Sin grupo") === grupoActual) { e.grado = ng; e.grupo = nr; } });
+            Object.keys(asistencias).forEach(k => {
+                const partes = k.split("_");
+                if (partes.length >= 3 && partes[1] === grupoActual) {
+                    const id = partes.slice(2).join("_");
+                    if (estudiantes.some(e => e.id === id && e.grado === ng && e.grupo === nr)) {
+                        const nueva = [partes[0], nr, id].join("_");
+                        if (nueva !== k) { asistencias[nueva] = asistencias[k]; delete asistencias[k]; }
+                    }
+                }
+            });
+            grados = grados.filter(x => x.grupos.length);
+            grados.sort((a,b) => a.nombre.localeCompare(b.nombre, "es"));
+            gDestino.grupos.sort((a,b) => a.localeCompare(b, "es"));
+            guardarTodo(); renderizarGradosGrupos(); actualizarSelectoresAcademicos(); actualizarSelectorGrupos();
+            alert("Grupo actualizado. Los estudiantes y evaluaciones se conservaron en el nuevo grupo.");
+        }
+        function eliminarGrupo(grado, grupo) {
+            const miembros = estudiantes.filter(e => (e.grado || "Sin grado") === grado && e.grupo === grupo);
+            if (!confirm("¿Eliminar el grupo " + grado + " - " + grupo + "? También se eliminarán sus " + miembros.length + " estudiantes, evaluaciones, calificaciones y registros de asistencia. Esta acción no se puede deshacer.")) return;
+            const ids = new Set(miembros.map(e => e.id));
+            const evalIds = new Set(evaluaciones.filter(e => (e.grado || "Sin grado") === grado && (e.grupo || "Sin grupo") === grupo).map(e => e.id));
+            estudiantes = estudiantes.filter(e => !ids.has(e.id));
+            evaluaciones = evaluaciones.filter(e => !evalIds.has(e.id));
+            Object.keys(calificaciones).forEach(k => { if ([...ids].some(id => k.startsWith(id + "_")) || [...evalIds].some(id => k.endsWith("_" + id))) delete calificaciones[k]; });
+            Object.keys(asistencias).forEach(k => { if ([...ids].some(id => k.endsWith("_" + id))) delete asistencias[k]; });
+            const g = grados.find(x => x.nombre === grado);
+            if (g) { g.grupos = g.grupos.filter(x => x !== grupo); if (!g.grupos.length) grados = grados.filter(x => x !== g); }
+            guardarTodo(); renderizarPreviewEstudiantes(); renderizarEvaluaciones(); renderizarGradosGrupos(); actualizarSelectoresAcademicos(); actualizarSelectorGrupos();
+            document.getElementById("tablaAsistencia").innerHTML = "";
+            limpiarBusquedaCalificaciones();
+            alert("Grupo eliminado.");
+        }
+        function agregarEstudianteManual() {
+            const grado = document.getElementById("manualGrado").value;
+            const grupo = document.getElementById("manualGrupo").value;
+            const apellidos = document.getElementById("manualApellidos").value.trim();
+            const nombres = document.getElementById("manualNombres").value.trim();
+            if (!grado || !grupo) return alert("Selecciona el grado y el grupo.");
+            if (!apellidos || !nombres) return alert("Escribe los apellidos y los nombres del estudiante.");
+            const completo = (apellidos + " " + nombres).toLowerCase();
+            if (estudiantes.some(e => (e.grado || "Sin grado") === grado && e.grupo === grupo && [e.apellidos,e.nombres].filter(Boolean).join(" ").toLowerCase() === completo)) return alert("Ese estudiante ya está registrado en el grupo.");
+            estudiantes.push({ id: "est_" + Date.now() + "_" + Math.random().toString(36).slice(2,7), nombreCompleto: apellidos + " " + nombres, apellidos, nombres, grado, grupo });
+            guardarTodo(); renderizarPreviewEstudiantes(); renderizarGradosGrupos(); actualizarSelectorGrupos();
+            document.getElementById("manualApellidos").value = ""; document.getElementById("manualNombres").value = "";
+            alert("Estudiante añadido correctamente al grupo.");
         }
         function actualizarSelectoresAcademicos() {
-            ["defaultGrado","evalGrado","calGrado","exportGrado"].forEach(id => {
+            ["defaultGrado","evalGrado","calGrado","exportGrado","manualGrado"].forEach(id => {
                 const el = document.getElementById(id), previo = el.value;
                 el.innerHTML = "<option value=\"\">Selecciona grado</option>" + grados.map(g => "<option value=\"" + escaparHTML(g.nombre) + "\">" + escaparHTML(g.nombre) + "</option>").join("");
                 if (grados.some(g => g.nombre === previo)) el.value = previo;
