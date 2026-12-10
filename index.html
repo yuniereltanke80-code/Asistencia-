@@ -6,12 +6,12 @@
     <title>Asistencia - Mis Grupos</title>
 
     <!-- Librerías externas -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script src="lib/tesseract.min.js"></script>
-    <script src="lib/xlsx.full.min.js"></script>
-    <script src="lib/mammoth.browser.min.js"></script>
-    <script src="lib/html-docx.js"></script>
-    <script src="lib/export-bridge.js"></script>
+    <script defer src="https://cdn.tailwindcss.com"></script>
+    <!-- El motor OCR se carga solo cuando se importa una fotografía. -->
+    <script defer src="lib/xlsx.full.min.js"></script>
+    <script defer src="lib/mammoth.browser.min.js"></script>
+    <script defer src="lib/html-docx.js"></script>
+    <script defer src="lib/export-bridge.js"></script>
 
     <style>
         body {
@@ -255,8 +255,7 @@
         <div id="view-evaluaciones" class="tab-view bg-white p-4 rounded-b-lg shadow mb-4 hidden">
             <h2 class="text-lg font-bold mb-3 text-blue-800">Gestionar Evaluaciones</h2>
             <div class="grid grid-cols-1 md:grid-cols-3 gap-2 mb-4 bg-gray-50 p-3 rounded border">
-                <select id="evalGrado" onchange="actualizarSelectorGrupo('evalGrado','evalGrupo')" class="border rounded px-3 py-2 text-sm"><option value="">Selecciona grado</option></select>
-                <select id="evalGrupo" class="border rounded px-3 py-2 text-sm"><option value="">Selecciona grupo</option></select>
+                <select id="evalGrado" class="border rounded px-3 py-2 text-sm"><option value="">Selecciona grado</option></select>
                 <input type="text" id="evalTema" placeholder="Tema" class="border rounded px-3 py-2 text-sm">
                 <input type="date" id="evalFecha" class="border rounded px-3 py-2 text-sm">
                 <input type="number" id="evalNotaMax" placeholder="Nota Máx" value="5" class="border rounded px-3 py-2 text-sm">
@@ -473,7 +472,7 @@
                 el.innerHTML = "<option value=\"\">Selecciona grado</option>" + grados.map(g => "<option value=\"" + escaparHTML(g.nombre) + "\">" + escaparHTML(g.nombre) + "</option>").join("");
                 if (grados.some(g => g.nombre === previo)) el.value = previo;
             });
-            actualizarSelectorGrupo("defaultGrado","defaultGrupo"); actualizarSelectorGrupo("evalGrado","evalGrupo"); actualizarSelectorGrupo("calGrado","calGrupo"); actualizarSelectorGrupo("exportGrado","exportGrupo");
+            actualizarSelectorGrupo("defaultGrado","defaultGrupo"); actualizarSelectorGrupo("calGrado","calGrupo"); actualizarSelectorGrupo("exportGrado","exportGrupo");
         }
         function actualizarSelectorGrupo(idGrado,idGrupo) {
             const grado = document.getElementById(idGrado).value, sel = document.getElementById(idGrupo), previo = sel.value;
@@ -483,6 +482,19 @@
         }
         function escaparHTML(valor) {
             return String(valor ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+        }
+
+        let promesaCargaOCR = null;
+        function cargarScriptOCR() {
+            if (window.Tesseract) return Promise.resolve();
+            if (!promesaCargaOCR) promesaCargaOCR = new Promise((resolve, reject) => {
+                const script = document.createElement('script');
+                script.src = 'lib/tesseract.min.js';
+                script.onload = resolve;
+                script.onerror = () => { promesaCargaOCR = null; reject(new Error('No se pudo cargar el motor OCR local.')); };
+                document.head.appendChild(script);
+            });
+            return promesaCargaOCR;
         }
 
         async function descargarBlob(blob, nombre) {
@@ -629,6 +641,7 @@
                     const result = await mammoth.extractRawText({ arrayBuffer: await file.arrayBuffer() });
                     registros = result.value.split(/\r?\n/).map(separarNombre).filter(Boolean);
                 } else if (['jpg', 'jpeg', 'png'].includes(extension)) {
+                    await cargarScriptOCR();
                     if (typeof Tesseract === 'undefined' || typeof Tesseract.createWorker !== 'function') throw new Error('No está disponible el motor OCR local.');
                     mostrarLoading(true, 'Preparando OCR en español...');
                     const worker = await Tesseract.createWorker('spa', 1, {
@@ -740,11 +753,11 @@
         // ============================================
         function agregarEvaluacion() {
             const grado = document.getElementById('evalGrado').value;
-            const grupo = document.getElementById('evalGrupo').value;
+            const grupo = '*';
             const tema = document.getElementById('evalTema').value.trim();
             const fecha = document.getElementById('evalFecha').value;
             const notaMax = document.getElementById('evalNotaMax').value || 5;
-            if (!grado || !grupo || !tema || !fecha) return alert('Selecciona grado y grupo y completa tema y fecha.');
+            if (!grado || !tema || !fecha) return alert('Selecciona el grado y completa tema y fecha.');
             evaluaciones.push({ id: 'eval_' + Date.now(), grado, grupo, tema, fecha, notaMax });
             evaluaciones.sort((a, b) => new Date(a.fecha) - new Date(b.fecha));
             guardarTodo();
@@ -771,7 +784,7 @@
             );
             tbody.innerHTML = filtradas.map(ev => `
                 <tr class="border-b hover:bg-gray-50">
-                    <td class="p-2 font-medium">${ev.grado || 'Sin grado'} / ${ev.grupo || 'Sin grupo'} — ${ev.tema}</td>
+                    <td class="p-2 font-medium">${ev.grado || 'Sin grado'} / ${ev.grupo === '*' ? 'Todos los grupos' : (ev.grupo || 'Sin grupo')} — ${ev.tema}</td>
                     <td class="p-2 text-gray-600">${ev.fecha}</td>
                     <td class="p-2 text-center">${ev.notaMax}</td>
                     <td class="p-2">
@@ -813,7 +826,7 @@
                 return;
             }
             const estudiantesFiltrados = estudiantes.filter(e => (e.grado || 'Sin grado') === gradoSeleccionado && e.grupo === grupoSeleccionado);
-            const evaluacionesFiltradas = evaluaciones.filter(e => (e.grado || 'Sin grado') === gradoSeleccionado && (e.grupo || 'Sin grupo') === grupoSeleccionado);
+            const evaluacionesFiltradas = evaluaciones.filter(e => (e.grado || 'Sin grado') === gradoSeleccionado && ((e.grupo || 'Sin grupo') === grupoSeleccionado || e.grupo === '*'));
 
             let htmlThead = `<tr>
                 <th class="p-2 border sticky left-0 bg-blue-50 z-20 min-w-[150px]">Estudiante</th>
@@ -916,7 +929,7 @@
             let suma = 0, count = 0;
             let htmlHistorial = '';
 
-            evaluaciones.forEach(ev => {
+            evaluaciones.filter(ev => (ev.grado || 'Sin grado') === (est.grado || 'Sin grado') && (ev.grupo === '*' || (ev.grupo || 'Sin grupo') === est.grupo)).forEach(ev => {
                 const key = `${est.id}_${ev.id}`;
                 const cal = calificaciones[key] || { nota: '', reeval: '' };
 
@@ -956,7 +969,7 @@
             }
             return {
                 estudiantesExport: estudiantes.filter(e => (e.grado || 'Sin grado') === grado && e.grupo === grupo),
-                evaluacionesExport: evaluaciones.filter(e => (e.grado || 'Sin grado') === grado && (e.grupo || 'Sin grupo') === grupo),
+                evaluacionesExport: evaluaciones.filter(e => (e.grado || 'Sin grado') === grado && ((e.grupo || 'Sin grupo') === grupo || e.grupo === '*')),
                 etiqueta: (grado + '_' + grupo).replace(/[^a-z0-9_-]/gi, '_')
             };
         }
