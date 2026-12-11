@@ -99,6 +99,8 @@
         input, button, select { max-width: 100%; }
         button { min-height: 40px; touch-action: manipulation; }
         .preview-input { min-width: 110px; width: 100%; border: 1px solid #cbd5e1; border-radius: 7px; padding: 7px; background: #fff; }
+        .estudiante-baja { color: #dc2626 !important; text-decoration: line-through; text-decoration-color: #dc2626; text-decoration-thickness: 2px; }
+        .fila-baja { background-color: #fff1f2 !important; }
         @media (max-width: 640px) {
             body { font-size: 14px; }
             header { gap: 10px; flex-wrap: wrap; }
@@ -569,17 +571,18 @@
             tbody.innerHTML = estudiantesGrupo.map((est, indice) => {
                 const key = `${fecha}_${grupo}_${est.id}`;
                 const asist = asistencias[key] || { presente: true, obs: '' };
-                return `<tr class="border-b hover:bg-gray-50">
+                const baja = est.dadoDeBaja === true;
+                return `<tr class="border-b hover:bg-gray-50 ${baja ? 'fila-baja' : ''}">
                     <td class="p-2 text-center font-bold text-blue-700">${indice + 1}</td>
-                    <td class="p-2 font-medium">${est.apellidos}, ${est.nombres}</td>
+                    <td class="p-2 font-medium ${baja ? 'estudiante-baja' : ''}">${escaparHTML(est.apellidos)}, ${escaparHTML(est.nombres)} ${baja ? '<span class="text-xs font-bold no-underline">(BAJA)</span>' : ''}</td>
                     <td class="p-2 text-center">
                         <input type="checkbox" class="asistencia-check" 
-                            ${asist.presente ? 'checked' : ''}
+                            ${asist.presente ? 'checked' : ''} ${baja ? 'disabled' : ''}
                             onchange="actualizarAsistencia('${est.id}', this.checked)">
                     </td>
                     <td class="p-2">
                         <input type="text" class="border rounded px-2 py-1 text-sm w-full"
-                            value="${asist.obs}"
+                            value="${escaparHTML(asist.obs)}" ${baja ? 'disabled' : ''}
                             onchange="actualizarObsAsistencia('${est.id}', this.value)"
                             placeholder="Observación...">
                     </td>
@@ -736,15 +739,18 @@
         function renderizarPreviewEstudiantes() {
             const tbody = document.getElementById('previewEstudiantes');
             document.getElementById('countEstudiantes').innerText = estudiantes.length;
-            tbody.innerHTML = estudiantes.map(est => `
-                <tr class="border-b hover:bg-blue-50">
-                    <td class="p-2"><input class="preview-input" aria-label="Grado" value="${escaparHTML(est.grado || 'Sin grado')}" onchange="editarEstudiante('${est.id}','grado',this.value)"></td>
-                    <td class="p-2"><input class="preview-input" aria-label="Grupo" value="${escaparHTML(est.grupo)}" onchange="editarEstudiante('${est.id}','grupo',this.value)"></td>
-                    <td class="p-2"><input class="preview-input" aria-label="Apellidos" placeholder="Apellidos" value="${escaparHTML(est.apellidos)}" onchange="editarEstudiante('${est.id}','apellidos',this.value)"></td>
-                    <td class="p-2"><input class="preview-input" aria-label="Nombres" placeholder="Nombres" value="${escaparHTML(est.nombres)}" onchange="editarEstudiante('${est.id}','nombres',this.value)"></td>
-                    <td class="p-2"><button onclick="eliminarEstudiante('${est.id}')" class="text-red-600 font-semibold text-xs">Eliminar</button></td>
-                </tr>
-            `).join('');
+            tbody.innerHTML = estudiantes.map(est => {
+                const baja = est.dadoDeBaja === true;
+                const id = escaparHTML(est.id);
+                return `
+                <tr class="border-b hover:bg-blue-50 ${baja ? 'fila-baja' : ''}">
+                    <td class="p-2"><input class="preview-input" aria-label="Grado" value="${escaparHTML(est.grado || 'Sin grado')}" onchange="editarEstudiante('${id}','grado',this.value)"></td>
+                    <td class="p-2"><input class="preview-input" aria-label="Grupo" value="${escaparHTML(est.grupo)}" onchange="editarEstudiante('${id}','grupo',this.value)"></td>
+                    <td class="p-2"><input class="preview-input ${baja ? 'estudiante-baja' : ''}" aria-label="Apellidos" placeholder="Apellidos" value="${escaparHTML(est.apellidos)}" onchange="editarEstudiante('${id}','apellidos',this.value)"></td>
+                    <td class="p-2"><input class="preview-input ${baja ? 'estudiante-baja' : ''}" aria-label="Nombres" placeholder="Nombres" value="${escaparHTML(est.nombres)}" onchange="editarEstudiante('${id}','nombres',this.value)"></td>
+                    <td class="p-2"><button onclick="cambiarEstadoEstudiante('${id}')" class="${baja ? 'text-green-700' : 'text-red-600'} font-semibold text-xs">${baja ? 'Reactivar' : 'Dar de baja'}</button><br><button onclick="eliminarEstudiante('${id}')" class="text-gray-500 font-semibold text-xs">Eliminar</button></td>
+                </tr>`;
+            }).join('');
         }
 
         function editarEstudiante(id, campo, valor) {
@@ -754,6 +760,19 @@
             est.nombreCompleto = [est.apellidos, est.nombres].filter(Boolean).join(' ');
             guardarTodo();
             if (campo === 'grupo') actualizarSelectorGrupos();
+        }
+
+        function cambiarEstadoEstudiante(id) {
+            const est = estudiantes.find(e => e.id === id);
+            if (!est) return;
+            const baja = est.dadoDeBaja !== true;
+            const accion = baja ? 'dar de baja' : 'reactivar';
+            if (!confirm('¿Deseas ' + accion + ' a ' + est.apellidos + ', ' + est.nombres + '? ' + (baja ? 'Permanecerá en el listado y se conservarán sus datos.' : 'Volverá a estar activo.'))) return;
+            est.dadoDeBaja = baja;
+            guardarTodo();
+            renderizarPreviewEstudiantes();
+            cargarAsistenciaGrupo();
+            renderizarTablaCalificaciones();
         }
 
         function eliminarEstudiante(id) {
@@ -902,10 +921,11 @@
                     ? (parseFloat(promedio) >= 3 ? 'text-green-700 font-bold' : 'text-red-600 font-bold')
                     : 'text-gray-400';
 
-                return `<tr class="hover:bg-gray-50">
+                const baja = est.dadoDeBaja === true;
+                return `<tr class="hover:bg-gray-50 ${baja ? 'fila-baja' : ''}">
                     <td class="p-2 border text-center font-bold text-blue-700">${indice + 1}</td>
-                    <td class="p-2 border sticky left-0 bg-white font-medium text-sm">
-                        ${est.apellidos}, ${est.nombres}
+                    <td class="p-2 border sticky left-0 bg-white font-medium text-sm ${baja ? 'estudiante-baja' : ''}">
+                        ${escaparHTML(est.apellidos)}, ${escaparHTML(est.nombres)} ${baja ? '(BAJA)' : ''}
                     </td>
                     <td class="p-2 border text-center text-xs text-gray-600">${est.grupo}</td>
                     ${celdasEvals}
