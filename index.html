@@ -176,19 +176,32 @@
                     <option value="">-- Selecciona un grupo --</option>
                 </select>
                 <input type="date" id="fechaAsistencia" onchange="cargarAsistenciaGrupo()" class="border rounded px-3 py-2 text-sm">
-                <button onclick="guardarAsistencia()" class="bg-blue-600 text-white px-4 py-2 rounded text-sm font-bold hover:bg-blue-700">
-                    💾 Guardar
-                </button>
+                <button onclick="guardarAsistencia()" class="bg-blue-600 text-white px-4 py-2 rounded text-sm font-bold hover:bg-blue-700">💾 Guardar</button>
+                <button onclick="mostrarResumenAusencias()" class="bg-indigo-600 text-white px-4 py-2 rounded text-sm font-bold">📊 Resumen de ausencias</button>
+            </div>
+
+            <div id="panelResumenAusencias" class="hidden border border-indigo-200 bg-indigo-50 rounded-lg p-3 mb-4">
+                <h3 class="font-bold text-indigo-900 mb-2">Resumen de ausencias por estudiante</h3>
+                <div class="flex flex-col sm:flex-row gap-2 mb-3">
+                    <label class="text-sm">Desde <input type="date" id="resumenFechaInicio" class="border rounded px-2 py-1 ml-1"></label>
+                    <label class="text-sm">Hasta <input type="date" id="resumenFechaFin" class="border rounded px-2 py-1 ml-1"></label>
+                    <button onclick="calcularResumenAusencias()" class="bg-indigo-700 text-white rounded px-3 py-1 text-sm font-bold">Buscar</button>
+                </div>
+                <div class="table-container bg-white border rounded">
+                    <table class="w-full text-sm text-left">
+                        <thead class="bg-indigo-100"><tr><th class="p-2">Estudiante</th><th class="p-2 text-center">Total</th><th class="p-2 text-center">Justificadas</th><th class="p-2 text-center">Injustificadas</th><th class="p-2 text-center">Sin clasificar</th></tr></thead>
+                        <tbody id="tablaResumenAusencias"></tbody>
+                    </table>
+                </div>
             </div>
 
             <div class="table-container border rounded">
                 <table class="w-full text-sm text-left">
                     <thead class="bg-blue-50 sticky top-0">
                         <tr>
-                            <th class="p-2 text-center">N.º</th>
-                            <th class="p-2">Estudiante</th>
-                            <th class="p-2 text-center">Presente</th>
-                            <th class="p-2 text-center">Observación</th>
+                            <th class="p-2 text-center">N.º</th><th class="p-2">Estudiante</th>
+                            <th class="p-2 text-center">Presente</th><th class="p-2">Justificación de ausencia</th>
+                            <th class="p-2">Observación</th><th class="p-2 text-center">Evaluación</th>
                         </tr>
                     </thead>
                     <tbody id="tablaAsistencia"></tbody>
@@ -561,42 +574,95 @@
             const grupo = document.getElementById('selectorGrupoAsistencia').value;
             const fecha = document.getElementById('fechaAsistencia').value;
             const tbody = document.getElementById('tablaAsistencia');
-
             if (!grupo) {
-                tbody.innerHTML = '<tr><td colspan="4" class="p-4 text-center text-gray-500">Selecciona un grupo para ver la asistencia</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="6" class="p-4 text-center text-gray-500">Selecciona un grupo para ver la asistencia</td></tr>';
                 return;
             }
-
             const estudiantesGrupo = estudiantes.filter(e => e.grupo === grupo);
             tbody.innerHTML = estudiantesGrupo.map((est, indice) => {
                 const key = `${fecha}_${grupo}_${est.id}`;
-                const asist = asistencias[key] || { presente: true, obs: '' };
+                const asist = asistencias[key] || { presente: true, obs: '', justificacion: '', evaluacion: '' };
                 const baja = est.dadoDeBaja === true;
+                const justificacion = asist.justificacion || '';
+                const evaluacion = asist.evaluacion || '';
                 return `<tr class="border-b hover:bg-gray-50 ${baja ? 'fila-baja' : ''}">
                     <td class="p-2 text-center font-bold text-blue-700">${indice + 1}</td>
                     <td class="p-2 font-medium ${baja ? 'estudiante-baja' : ''}">${escaparHTML(est.apellidos)}, ${escaparHTML(est.nombres)} ${baja ? '<span class="text-xs font-bold no-underline">(BAJA)</span>' : ''}</td>
-                    <td class="p-2 text-center">
-                        <input type="checkbox" class="asistencia-check" 
-                            ${asist.presente ? 'checked' : ''} ${baja ? 'disabled' : ''}
-                            onchange="actualizarAsistencia('${est.id}', this.checked)">
-                    </td>
-                    <td class="p-2">
-                        <input type="text" class="border rounded px-2 py-1 text-sm w-full"
-                            value="${escaparHTML(asist.obs)}" ${baja ? 'disabled' : ''}
-                            onchange="actualizarObsAsistencia('${est.id}', this.value)"
-                            placeholder="Observación...">
-                    </td>
+                    <td class="p-2 text-center"><input type="checkbox" class="asistencia-check" ${asist.presente ? 'checked' : ''} ${baja ? 'disabled' : ''} onchange="actualizarAsistencia('${est.id}', this.checked)"></td>
+                    <td class="p-2"><select class="border rounded px-2 py-1 text-sm" ${baja || asist.presente ? 'disabled' : ''} onchange="actualizarJustificacionAsistencia('${est.id}', this.value)">
+                        <option value="" ${justificacion === '' ? 'selected' : ''}>Sin clasificar</option>
+                        <option value="justificada" ${justificacion === 'justificada' ? 'selected' : ''}>Justificada</option>
+                        <option value="injustificada" ${justificacion === 'injustificada' ? 'selected' : ''}>Injustificada</option>
+                    </select></td>
+                    <td class="p-2"><input type="text" class="border rounded px-2 py-1 text-sm w-full" value="${escaparHTML(asist.obs || '')}" ${baja ? 'disabled' : ''} onchange="actualizarObsAsistencia('${est.id}', this.value)" placeholder="Observación..."></td>
+                    <td class="p-2 text-center"><select class="border rounded px-2 py-1 text-sm font-semibold" ${baja ? 'disabled' : ''} onchange="actualizarEvaluacionAsistencia('${est.id}', this.value)">
+                        <option value="" ${evaluacion === '' ? 'selected' : ''}>—</option><option value="E" ${evaluacion === 'E' ? 'selected' : ''}>E</option><option value="+1" ${evaluacion === '+1' ? 'selected' : ''}>+1 punto</option>
+                    </select></td>
                 </tr>`;
             }).join('');
         }
 
-        function actualizarAsistencia(estId, presente) {
+        function obtenerRegistroAsistencia(estId) {
             const grupo = document.getElementById('selectorGrupoAsistencia').value;
             const fecha = document.getElementById('fechaAsistencia').value;
             const key = `${fecha}_${grupo}_${estId}`;
-            if (!asistencias[key]) asistencias[key] = { presente: true, obs: '' };
-            asistencias[key].presente = presente;
+            if (!asistencias[key]) asistencias[key] = { presente: true, obs: '', justificacion: '', evaluacion: '' };
+            return asistencias[key];
+        }
+
+        function actualizarAsistencia(estId, presente) {
+            const asist = obtenerRegistroAsistencia(estId);
+            asist.presente = presente;
+            if (presente) asist.justificacion = '';
             guardarTodo();
+            cargarAsistenciaGrupo();
+        }
+
+        function actualizarJustificacionAsistencia(estId, valor) {
+            const asist = obtenerRegistroAsistencia(estId);
+            if (asist.presente) return;
+            asist.justificacion = valor;
+            guardarTodo();
+        }
+
+        function actualizarEvaluacionAsistencia(estId, valor) {
+            const asist = obtenerRegistroAsistencia(estId);
+            asist.evaluacion = valor;
+            guardarTodo();
+        }
+
+        function mostrarResumenAusencias() {
+            const panel = document.getElementById('panelResumenAusencias');
+            panel.classList.toggle('hidden');
+            if (!panel.classList.contains('hidden')) {
+                const hoy = document.getElementById('fechaAsistencia').value || new Date().toISOString().split('T')[0];
+                document.getElementById('resumenFechaInicio').value = hoy.slice(0, 7) + '-01';
+                document.getElementById('resumenFechaFin').value = hoy;
+                calcularResumenAusencias();
+            }
+        }
+
+        function calcularResumenAusencias() {
+            const grupo = document.getElementById('selectorGrupoAsistencia').value;
+            const inicio = document.getElementById('resumenFechaInicio').value;
+            const fin = document.getElementById('resumenFechaFin').value;
+            const tbody = document.getElementById('tablaResumenAusencias');
+            if (!grupo) { tbody.innerHTML = '<tr><td colspan="5" class="p-3 text-center">Selecciona un grupo.</td></tr>'; return; }
+            if (!inicio || !fin || inicio > fin) { tbody.innerHTML = '<tr><td colspan="5" class="p-3 text-center text-red-600">Comprueba las fechas del período.</td></tr>'; return; }
+            const lista = estudiantes.filter(e => e.grupo === grupo);
+            tbody.innerHTML = lista.map(est => {
+                let total = 0, justificadas = 0, injustificadas = 0, pendientes = 0;
+                Object.entries(asistencias).forEach(([key, registro]) => {
+                    const prefijo = key.split('_');
+                    const fecha = prefijo[0], grupoRegistro = prefijo[1], id = prefijo.slice(2).join('_');
+                    if (fecha < inicio || fecha > fin || grupoRegistro !== grupo || id !== String(est.id) || registro.presente !== false) return;
+                    total++;
+                    if (registro.justificacion === 'justificada') justificadas++;
+                    else if (registro.justificacion === 'injustificada') injustificadas++;
+                    else pendientes++;
+                });
+                return `<tr class="border-b"><td class="p-2">${escaparHTML(est.apellidos)}, ${escaparHTML(est.nombres)}</td><td class="p-2 text-center font-bold">${total}</td><td class="p-2 text-center text-green-700">${justificadas}</td><td class="p-2 text-center text-red-700">${injustificadas}</td><td class="p-2 text-center">${pendientes}</td></tr>`;
+            }).join('');
         }
 
         function actualizarObsAsistencia(estId, obs) {
