@@ -272,6 +272,9 @@
             <h2 class="text-lg font-bold mb-3 text-blue-800">Gestionar Evaluaciones</h2>
             <div class="grid grid-cols-1 md:grid-cols-3 gap-2 mb-4 bg-gray-50 p-3 rounded border">
                 <select id="evalGrado" class="border rounded px-3 py-2 text-sm"><option value="">Selecciona grado</option></select>
+                <select id="evalNumero" class="border rounded px-3 py-2 text-sm" title="Número de la evaluación">
+                    <option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option><option value="25">25</option><option value="26">26</option><option value="27">27</option><option value="28">28</option><option value="29">29</option><option value="30">30</option><option value="31">31</option><option value="32">32</option><option value="33">33</option><option value="34">34</option><option value="35">35</option><option value="36">36</option><option value="37">37</option><option value="38">38</option><option value="39">39</option><option value="40">40</option><option value="41">41</option><option value="42">42</option><option value="43">43</option><option value="44">44</option><option value="45">45</option><option value="46">46</option><option value="47">47</option><option value="48">48</option><option value="49">49</option><option value="50">50</option><option value="51">51</option><option value="52">52</option><option value="53">53</option><option value="54">54</option><option value="55">55</option><option value="56">56</option><option value="57">57</option><option value="58">58</option><option value="59">59</option><option value="60">60</option><option value="61">61</option><option value="62">62</option><option value="63">63</option><option value="64">64</option><option value="65">65</option><option value="66">66</option><option value="67">67</option><option value="68">68</option><option value="69">69</option><option value="70">70</option><option value="71">71</option><option value="72">72</option><option value="73">73</option><option value="74">74</option><option value="75">75</option><option value="76">76</option><option value="77">77</option><option value="78">78</option><option value="79">79</option><option value="80">80</option><option value="81">81</option><option value="82">82</option><option value="83">83</option><option value="84">84</option><option value="85">85</option><option value="86">86</option><option value="87">87</option><option value="88">88</option><option value="89">89</option><option value="90">90</option><option value="91">91</option><option value="92">92</option><option value="93">93</option><option value="94">94</option><option value="95">95</option><option value="96">96</option><option value="97">97</option><option value="98">98</option><option value="99">99</option><option value="100">100</option>
+                </select>
                 <input type="text" id="evalTema" placeholder="Tema" class="border rounded px-3 py-2 text-sm">
                 <input type="date" id="evalFecha" class="border rounded px-3 py-2 text-sm">
                 <input type="number" id="evalNotaMax" placeholder="Nota Máx" value="5" class="border rounded px-3 py-2 text-sm">
@@ -289,6 +292,7 @@
                 <table class="w-full text-sm text-left">
                     <thead class="bg-gray-100 sticky top-0">
                         <tr>
+                            <th class="p-2">N.º</th>
                             <th class="p-2">Tema</th>
                             <th class="p-2">Fecha</th>
                             <th class="p-2">Nota Máx</th>
@@ -853,14 +857,27 @@
         // ============================================
         // EVALUACIONES
         // ============================================
+        function obtenerNumeroEvaluacion(ev) {
+            if (ev.numero !== undefined && ev.numero !== null && ev.numero !== '') return Number(ev.numero);
+            const delGrado = evaluaciones
+                .filter(x => (x.grado || 'Sin grado') === (ev.grado || 'Sin grado'))
+                .slice()
+                .sort((a, b) => new Date(a.fecha) - new Date(b.fecha) || String(a.id).localeCompare(String(b.id)));
+            return delGrado.indexOf(ev) + 1;
+        }
+
         function agregarEvaluacion() {
             const grado = document.getElementById('evalGrado').value;
             const grupo = '*';
             const tema = document.getElementById('evalTema').value.trim();
             const fecha = document.getElementById('evalFecha').value;
             const notaMax = document.getElementById('evalNotaMax').value || 5;
+            const numero = Number(document.getElementById('evalNumero').value);
             if (!grado || !tema || !fecha) return alert('Selecciona el grado y completa tema y fecha.');
-            evaluaciones.push({ id: 'eval_' + Date.now(), grado, grupo, tema, fecha, notaMax });
+            if (evaluaciones.some(e => (e.grado || 'Sin grado') === grado && Number(e.numero || obtenerNumeroEvaluacion(e)) === numero)) {
+                return alert('Ese número ya está asignado a una evaluación de este grado. Selecciona otro número.');
+            }
+            evaluaciones.push({ id: 'eval_' + Date.now(), grado, grupo, numero, tema, fecha, notaMax });
             evaluaciones.sort((a, b) => new Date(a.fecha) - new Date(b.fecha));
             guardarTodo();
             renderizarEvaluaciones();
@@ -886,6 +903,7 @@
             );
             tbody.innerHTML = filtradas.map(ev => `
                 <tr class="border-b hover:bg-gray-50">
+                    <td class="p-2 text-center font-bold text-blue-800">${obtenerNumeroEvaluacion(ev)}</td>
                     <td class="p-2 font-medium">${ev.grado || 'Sin grado'} / ${ev.grupo === '*' ? 'Todos los grupos' : (ev.grupo || 'Sin grupo')} — ${ev.tema}</td>
                     <td class="p-2 text-gray-600">${ev.fecha}</td>
                     <td class="p-2 text-center">${ev.notaMax}</td>
@@ -936,7 +954,8 @@
                 <th class="p-2 border min-w-[70px]">Grupo</th>`;
             evaluacionesFiltradas.forEach(ev => {
                 htmlThead += `<th class="p-2 border min-w-[130px] text-center">
-                    <div class="text-xs font-bold text-blue-800">${ev.tema}</div>
+                    <div class="text-xs font-bold text-blue-800">Evaluación N.º ${obtenerNumeroEvaluacion(ev)}</div>
+                    <div class="text-[10px] text-gray-700">${ev.tema}</div>
                     <div class="text-[10px] text-gray-500">${ev.fecha}</div>
                     <div class="flex justify-center gap-1 mt-1 text-[10px]">
                         <span>Nota</span><span>|</span><span class="text-amber-700 font-bold">Reeval</span>
@@ -1119,31 +1138,39 @@
             const ws2 = XLSX.utils.json_to_sheet(datosEvaluaciones);
             XLSX.utils.book_append_sheet(wb, ws2, 'Evaluaciones');
 
-            // Hoja 3: Calificaciones
-            const datosCalificaciones = [];
-            estudiantesExport.forEach(est => {
-                evaluacionesExport.forEach(ev => {
-                    const key = `${est.id}_${ev.id}`;
-                    const cal = calificaciones[key] || { nota: '', reeval: '' };
-                    
-                    let sumaNotas = 0, countNotas = 0;
-                    if (cal.nota !== '') { sumaNotas += parseFloat(cal.nota); countNotas++; }
-                    if (cal.reeval !== '') { sumaNotas += parseFloat(cal.reeval); countNotas++; }
-                    const promedio = countNotas > 0 ? (sumaNotas / countNotas).toFixed(2) : '-';
-
-                    datosCalificaciones.push({
-                        'Estudiante': `${est.apellidos}, ${est.nombres}`,
-                        'Grado': est.grado || 'Sin grado',
-                        'Grupo': est.grupo,
-                        'Tema': ev.tema,
-                        'Fecha': ev.fecha,
-                        'Nota Original': cal.nota || '-',
-                        'Reevaluación': cal.reeval || '-',
-                        'Promedio': promedio
-                    });
-                });
+            // Hoja 3: Calificaciones en formato por estudiante y evaluación numerada
+            const evaluacionesOrdenadas = evaluacionesExport.slice().sort((a, b) =>
+                obtenerNumeroEvaluacion(a) - obtenerNumeroEvaluacion(b)
+            );
+            const encabezadoNotas = ['N.º', 'Estudiante', 'Grado', 'Grupo'];
+            evaluacionesOrdenadas.forEach(ev => {
+                const n = obtenerNumeroEvaluacion(ev);
+                encabezadoNotas.push(`Evaluación ${n} - Nota`);
+                encabezadoNotas.push(`Evaluación ${n} - Reeval.`);
             });
-            const ws3 = XLSX.utils.json_to_sheet(datosCalificaciones);
+            encabezadoNotas.push('Promedio');
+            const filasNotas = [encabezadoNotas];
+            estudiantesExport.forEach((est, indice) => {
+                const fila = [indice + 1, `${est.apellidos}, ${est.nombres}`, est.grado || 'Sin grado', est.grupo];
+                let suma = 0, cantidad = 0;
+                evaluacionesOrdenadas.forEach(ev => {
+                    const cal = calificaciones[`${est.id}_${ev.id}`] || { nota: '', reeval: '' };
+                    const nota = cal.nota !== '' && cal.nota !== undefined ? cal.nota : '';
+                    const reeval = cal.reeval !== '' && cal.reeval !== undefined ? cal.reeval : '';
+                    fila.push(nota, reeval);
+                    if (nota !== '') { suma += Number(nota); cantidad++; }
+                    if (reeval !== '') { suma += Number(reeval); cantidad++; }
+                });
+                fila.push(cantidad ? Number((suma / cantidad).toFixed(2)) : '');
+                filasNotas.push(fila);
+            });
+            filasNotas.push([]);
+            filasNotas.push(['LEYENDA DE EVALUACIONES']);
+            filasNotas.push(['N.º', 'Tema', 'Fecha', 'Nota máxima']);
+            evaluacionesOrdenadas.forEach(ev => filasNotas.push([
+                obtenerNumeroEvaluacion(ev), ev.tema, ev.fecha, ev.notaMax
+            ]));
+            const ws3 = XLSX.utils.aoa_to_sheet(filasNotas);
             XLSX.utils.book_append_sheet(wb, ws3, 'Calificaciones');
 
             // Hoja 4: Asistencias
