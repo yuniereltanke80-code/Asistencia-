@@ -61,6 +61,26 @@
             overflow-x: auto;
             -webkit-overflow-scrolling: touch;
         }
+        /* En calificaciones, fija el número del estudiante al desplazar evaluaciones. */
+        #tablaCalificaciones {
+            width: max-content;
+            min-width: 100%;
+        }
+        #tablaCalificaciones .calificaciones-numero {
+            position: sticky;
+            left: 0;
+            background: #ffffff;
+            z-index: 20;
+            min-width: 76px;
+            box-shadow: 2px 0 3px rgba(0, 0, 0, 0.08);
+        }
+        #tablaCalificaciones thead .calificaciones-numero {
+            background: #eff6ff;
+            z-index: 30;
+        }
+        #tablaCalificaciones tbody tr.fila-baja .calificaciones-numero {
+            background: #fff1f2;
+        }
         th, td {
             white-space: nowrap;
             padding: 8px;
@@ -950,7 +970,7 @@
             const evaluacionesFiltradas = evaluaciones.filter(e => (e.grado || 'Sin grado') === gradoSeleccionado && ((e.grupo || 'Sin grupo') === grupoSeleccionado || e.grupo === '*'));
 
             let htmlThead = `<tr>
-                <th class="p-2 border bg-blue-50 text-center w-20">N.º / Nombre</th>`;
+                <th class="p-2 border bg-blue-50 text-center w-20 calificaciones-numero">N.º / Nombre</th>`;
             evaluacionesFiltradas.forEach(ev => {
                 htmlThead += `<th class="p-2 border min-w-[130px] text-center">
                     <div class="text-xs font-bold text-blue-800">Evaluación N.º ${obtenerNumeroEvaluacion(ev)}</div>
@@ -1007,7 +1027,7 @@
 
                 const baja = est.dadoDeBaja === true;
                 return `<tr class="hover:bg-gray-50 ${baja ? 'fila-baja' : ''}">
-                    <td class="p-2 border text-center align-top">
+                    <td class="p-2 border text-center align-top calificaciones-numero">
                         <details class="inline-block">
                             <summary class="cursor-pointer list-none font-bold text-blue-700 rounded border border-blue-200 bg-blue-50 px-3 py-2">${indice + 1} <span class="text-xs">▾</span></summary>
                             <div class="mt-2 min-w-[150px] max-w-[220px] whitespace-normal rounded border bg-white p-2 text-xs font-medium shadow-sm ${baja ? 'estudiante-baja' : 'text-gray-800'}">${escaparHTML(est.apellidos)}, ${escaparHTML(est.nombres)} ${baja ? '(BAJA)' : ''}</div>
