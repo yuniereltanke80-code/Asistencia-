@@ -529,7 +529,7 @@
             if (!blob || !blob.size) throw new Error('No se pudo generar el archivo.');
             if (window.AsistenciaExport && window.Capacitor && window.Capacitor.isNativePlatform()) {
                 await window.AsistenciaExport.saveBlob(blob, nombre);
-                alert('Archivo preparado. Elige dónde guardarlo en el menú que se abrió.');
+                alert('Exportación realizada satisfactoriamente. Archivo: ' + nombre);
                 return;
             }
             const url = URL.createObjectURL(blob);
@@ -540,6 +540,7 @@
             enlace.click();
             enlace.remove();
             setTimeout(() => URL.revokeObjectURL(url), 5000);
+            alert('Exportación realizada satisfactoriamente. Archivo: ' + nombre);
         }
 
         function separarNombre(texto) {
@@ -949,9 +950,7 @@
             const evaluacionesFiltradas = evaluaciones.filter(e => (e.grado || 'Sin grado') === gradoSeleccionado && ((e.grupo || 'Sin grupo') === grupoSeleccionado || e.grupo === '*'));
 
             let htmlThead = `<tr>
-                <th class="p-2 border bg-blue-50 text-center w-12">N.º</th>
-                <th class="p-2 border sticky left-0 bg-blue-50 z-20 min-w-[150px]">Estudiante</th>
-                <th class="p-2 border min-w-[70px]">Grupo</th>`;
+                <th class="p-2 border bg-blue-50 text-center w-20">N.º / Nombre</th>`;
             evaluacionesFiltradas.forEach(ev => {
                 htmlThead += `<th class="p-2 border min-w-[130px] text-center">
                     <div class="text-xs font-bold text-blue-800">Evaluación N.º ${obtenerNumeroEvaluacion(ev)}</div>
@@ -1008,11 +1007,12 @@
 
                 const baja = est.dadoDeBaja === true;
                 return `<tr class="hover:bg-gray-50 ${baja ? 'fila-baja' : ''}">
-                    <td class="p-2 border text-center font-bold text-blue-700">${indice + 1}</td>
-                    <td class="p-2 border sticky left-0 bg-white font-medium text-sm ${baja ? 'estudiante-baja' : ''}">
-                        ${escaparHTML(est.apellidos)}, ${escaparHTML(est.nombres)} ${baja ? '(BAJA)' : ''}
+                    <td class="p-2 border text-center align-top">
+                        <details class="inline-block">
+                            <summary class="cursor-pointer list-none font-bold text-blue-700 rounded border border-blue-200 bg-blue-50 px-3 py-2">${indice + 1} <span class="text-xs">▾</span></summary>
+                            <div class="mt-2 min-w-[150px] max-w-[220px] whitespace-normal rounded border bg-white p-2 text-xs font-medium shadow-sm ${baja ? 'estudiante-baja' : 'text-gray-800'}">${escaparHTML(est.apellidos)}, ${escaparHTML(est.nombres)} ${baja ? '(BAJA)' : ''}</div>
+                        </details>
                     </td>
-                    <td class="p-2 border text-center text-xs text-gray-600">${est.grupo}</td>
                     ${celdasEvals}
                     <td class="p-2 border text-center ${colorProm}">${promedio}</td>
                 </tr>`;
