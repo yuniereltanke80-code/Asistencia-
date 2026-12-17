@@ -163,6 +163,7 @@
                     <select id="exportGrupo" class="border rounded px-2 py-2 text-sm w-full mb-3"><option value="">Selecciona grupo</option></select>
                     <button onclick="exportarJSON()" class="w-full text-left text-sm py-2">📄 Respaldo completo JSON</button>
                     <button onclick="exportarExcel()" class="w-full text-left text-sm py-2">📊 Exportar Excel (.xlsx)</button>
+                    <button onclick="exportarBaseMaestra()" class="w-full text-left text-sm py-2">📚 Exportar base maestra (7 hojas)</button>
                     <button onclick="exportarWord()" class="w-full text-left text-sm py-2">📝 Exportar Word (.docx)</button>
                 </div>
             </div>
@@ -1228,6 +1229,18 @@
                 evaluacionesExport: evaluaciones.filter(e => (e.grado || 'Sin grado') === grado && ((e.grupo || 'Sin grupo') === grupo || e.grupo === '*')),
                 etiqueta: (grado + '_' + grupo).replace(/[^a-z0-9_-]/gi, '_')
             };
+        }
+
+        async function exportarBaseMaestra() {
+            try {
+                const wb=crearLibroMaestroExcel();
+                const bytes=XLSX.write(wb,{bookType:'xlsx',type:'array'});
+                const blob=new Blob([bytes],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+                await descargarBlob(blob,'Registro_Academico.xlsx');
+            } catch(error) {
+                console.error(error);
+                alert('No se pudo generar la base maestra: '+(error.message||'error desconocido.'));
+            }
         }
 
         async function exportarJSON() {
