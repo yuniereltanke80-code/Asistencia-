@@ -665,8 +665,10 @@
             const ag=document.getElementById('selectorGrupoAsistencia');if(ag)ag.value=grupoActivo.grupo;
             renderizarMisGrupos();
         }
-        function volverPanelGrupo() { if(!grupoActivo) return volverMisGrupos(); document.querySelectorAll('.tab-view').forEach(el=>el.classList.add('hidden')); document.getElementById('navegacionModulos').style.display='none'; document.getElementById('pantallaGrupo').classList.remove('hidden'); }\n        function volverMisGrupos() {
-            document.body.classList.remove('grupo-abierto');\n            document.getElementById('navegacionModulos').style.display='';
+        function volverPanelGrupo() { if(!grupoActivo) return volverMisGrupos(); document.querySelectorAll('.tab-view').forEach(el=>el.classList.add('hidden')); document.getElementById('navegacionModulos').style.display='none'; document.getElementById('pantallaGrupo').classList.remove('hidden'); }
+        function volverMisGrupos() {
+            document.body.classList.remove('grupo-abierto');
+            document.getElementById('navegacionModulos').style.display='';
             document.getElementById('pantallaGrupo').classList.add('hidden');
             document.querySelectorAll('.tab-view').forEach(el=>el.classList.add('hidden'));
             renderizarMisGrupos();
