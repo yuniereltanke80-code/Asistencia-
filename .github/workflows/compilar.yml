@@ -156,8 +156,8 @@ jobs:
                             return null;
                         }
                     }
-                    JAVA
-                    cat > android/app/src/main/java/com/yuni/asistencia/MainActivity.java <<'JAVA'
+          JAVA
+          cat > android/app/src/main/java/com/yuni/asistencia/MainActivity.java <<'JAVA'
           package com.yuni.asistencia;
           
           import android.os.Bundle;
