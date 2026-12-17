@@ -336,6 +336,7 @@
                 💡 <strong>Importante:</strong> Al llenar la casilla <span class="text-amber-700 font-bold">Reeval</span>,
                 <strong>ambas notas (original y reevaluación) entran al promedio</strong>. Esto refleja que el estudiante venció el contenido y mejoró.
             </p>
+            <div class="border border-indigo-200 bg-indigo-50 rounded-lg p-3 mb-3"><div class="font-semibold text-indigo-900 mb-2">Promedio por evaluaciones seleccionadas</div><p class="text-xs text-gray-600 mb-2">Marca las evaluaciones. La nota original y la reevaluación cuentan por separado.</p><div id="selectorEvaluacionesPromedio" class="flex flex-wrap gap-2 mb-3"></div><div class="flex flex-wrap gap-2"><button onclick="seleccionarTodasEvaluacionesPromedio(true)" class="bg-indigo-100 text-indigo-800 border rounded px-3 py-2 text-xs">Seleccionar todas</button><button onclick="seleccionarTodasEvaluacionesPromedio(false)" class="bg-white text-gray-700 border rounded px-3 py-2 text-xs">Limpiar</button><button onclick="calcularPromedioSeleccionado()" class="bg-indigo-700 text-white rounded px-4 py-2 text-sm font-bold">Calcular promedio</button></div><p id="estadoPromedioSeleccionado" class="text-sm font-semibold text-indigo-900 mt-2">Selecciona evaluaciones y calcula.</p></div><p id="estadoExcelMaestro" class="text-xs text-gray-600 mb-2">📗 Base Excel local: sincronización automática al guardar cambios.</p>
             <div class="table-container border rounded-lg shadow-sm">
                 <table class="w-full text-sm text-left" id="tablaCalificaciones">
                     <thead class="bg-blue-50 text-blue-900 sticky top-0 z-10" id="theadCalificaciones"></thead>
@@ -390,6 +391,9 @@
         let asistencias = JSON.parse(localStorage.getItem('asistencias')) || {};
         let grados = JSON.parse(localStorage.getItem('grados')) || [];
         let calificacionesBuscadas = false;
+        let evaluacionesPromedioSeleccionado = new Set();
+        let promediosSeleccionados = {};
+        let temporizadorExcelMaestro = null;
 
         // ============================================
         // INICIALIZACIÓN
@@ -408,6 +412,7 @@
             localStorage.setItem('calificaciones', JSON.stringify(calificaciones));
             localStorage.setItem('asistencias', JSON.stringify(asistencias));
             localStorage.setItem('grados', JSON.stringify(grados));
+            programarSincronizacionExcelMaestro();
         }
 
         function inicializarGradosGrupos() {
@@ -969,6 +974,7 @@
             const estudiantesFiltrados = estudiantes.filter(e => (e.grado || 'Sin grado') === gradoSeleccionado && e.grupo === grupoSeleccionado);
             const evaluacionesFiltradas = evaluaciones.filter(e => (e.grado || 'Sin grado') === gradoSeleccionado && ((e.grupo || 'Sin grupo') === grupoSeleccionado || e.grupo === '*'));
 
+            renderizarSelectorEvaluacionesPromedio(evaluacionesFiltradas);
             let htmlThead = `<tr>
                 <th class="p-2 border bg-blue-50 text-center w-20 calificaciones-numero">N.º / Nombre</th>`;
             evaluacionesFiltradas.forEach(ev => {
@@ -981,7 +987,7 @@
                     </div>
                 </th>`;
             });
-            htmlThead += `<th class="p-2 border bg-green-50 text-green-800 font-bold min-w-[60px]">Prom.</th></tr>`;
+            htmlThead += `<th class="p-2 border bg-green-50 text-green-800 font-bold min-w-[60px]">Prom.</th><th class="p-2 border bg-indigo-50 text-indigo-800 font-bold min-w-[90px]">Prom. selec.</th></tr>`;
             thead.innerHTML = htmlThead;
 
             if (!estudiantesFiltrados.length) {
@@ -1035,8 +1041,35 @@
                     </td>
                     ${celdasEvals}
                     <td class="p-2 border text-center ${colorProm}">${promedio}</td>
+                    <td class="p-2 border text-center font-bold text-indigo-700">${Object.prototype.hasOwnProperty.call(promediosSeleccionados, est.id) ? promediosSeleccionados[est.id] : '-'}</td>
                 </tr>`;
             }).join('');
+        }
+
+
+        function renderizarSelectorEvaluacionesPromedio(lista) {
+            const cont=document.getElementById('selectorEvaluacionesPromedio'); if(!cont)return;
+            cont.innerHTML=lista.map(ev=>'<label class="inline-flex items-center gap-1 bg-white border rounded px-2 py-1 text-xs"><input type="checkbox" data-eval-promedio="'+escaparHTML(String(ev.id))+'" '+(evaluacionesPromedioSeleccionado.has(String(ev.id))?'checked':'')+'> Evaluación '+obtenerNumeroEvaluacion(ev)+'</label>').join('')||'<span class="text-xs text-gray-500">No hay evaluaciones.</span>';
+            cont.querySelectorAll('[data-eval-promedio]').forEach(ch=>ch.addEventListener('change',()=>{const id=ch.getAttribute('data-eval-promedio');if(ch.checked)evaluacionesPromedioSeleccionado.add(id);else evaluacionesPromedioSeleccionado.delete(id);}));
+        }
+        function seleccionarTodasEvaluacionesPromedio(valor) {
+            const g=document.getElementById('calGrado').value, gr=document.getElementById('calGrupo').value;
+            const lista=evaluaciones.filter(e=>(e.grado||'Sin grado')===g&&((e.grupo||'Sin grupo')===gr||e.grupo==='*'));
+            evaluacionesPromedioSeleccionado=new Set(valor?lista.map(e=>String(e.id)):[]);
+            renderizarTablaCalificaciones();
+        }
+        function calcularPromedioSeleccionado() {
+            const g=document.getElementById('calGrado').value, gr=document.getElementById('calGrupo').value;
+            const elegidas=evaluaciones.filter(e=>evaluacionesPromedioSeleccionado.has(String(e.id))&&(e.grado||'Sin grado')===g&&((e.grupo||'Sin grupo')===gr||e.grupo==='*'));
+            if(!elegidas.length)return alert('Selecciona al menos una evaluación.');
+            promediosSeleccionados={};
+            estudiantes.filter(e=>(e.grado||'Sin grado')===g&&e.grupo===gr).forEach(est=>{
+                let suma=0,cantidad=0;
+                elegidas.forEach(ev=>{const c=calificaciones[est.id+'_'+ev.id]||{};['nota','reeval'].forEach(k=>{if(c[k]!==''&&c[k]!==undefined&&c[k]!==null&&Number.isFinite(Number(c[k]))){suma+=Number(c[k]);cantidad++;}});});
+                promediosSeleccionados[est.id]=cantidad?(suma/cantidad).toFixed(2):'-';
+            });
+            renderizarTablaCalificaciones();
+            document.getElementById('estadoPromedioSeleccionado').textContent='Promedio calculado con evaluaciones: '+elegidas.map(obtenerNumeroEvaluacion).sort((a,b)=>a-b).join(', ')+'. No modifica las notas ni el promedio general.';
         }
 
         function actualizarCalificacion(estId, evalId, tipo, valor) {
