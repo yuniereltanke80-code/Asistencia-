@@ -47,130 +47,130 @@ jobs:
 
           mkdir -p android/app/src/main/java/com/yuni/asistencia
           cat > android/app/src/main/java/com/yuni/asistencia/DirectoryAccessPlugin.java <<'JAVA'
-package com.yuni.asistencia;
-
-import android.content.Intent;
-import android.net.Uri;
-import android.provider.DocumentsContract;
-import android.database.Cursor;
-import android.util.Base64;
-import com.getcapacitor.*;
-import com.getcapacitor.annotation.*;
-import java.io.OutputStream;
-import java.io.FileNotFoundException;
-
-@CapacitorPlugin(name = "DirectoryAccess")
-public class DirectoryAccessPlugin extends Plugin {
-    private static final String PREFS = "asistencia_excel";
-    private static final String KEY_URI = "folder_uri";
-
-    @PluginMethod
-    public void pickFolder(PluginCall call) {
-        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
-        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION |
-                Intent.FLAG_GRANT_WRITE_URI_PERMISSION |
-                Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
-        startActivityForResult(call, intent, "folderPicked");
-    }
-
-    @ActivityCallback
-    private void folderPicked(PluginCall call, ActivityResult result) {
-        if (call == null) return;
-        if (result.getResultCode() != android.app.Activity.RESULT_OK || result.getData() == null) {
-            call.reject("No se seleccionó ninguna carpeta.");
-            return;
-        }
-        Uri uri = result.getData().getData();
-        if (uri == null) {
-            call.reject("Android no devolvió la carpeta seleccionada.");
-            return;
-        }
-        try {
-            getContext().getContentResolver().takePersistableUriPermission(uri,
-                    Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
-            getContext().getSharedPreferences(PREFS, 0).edit().putString(KEY_URI, uri.toString()).apply();
-            JSObject ret = new JSObject();
-            ret.put("folderUri", uri.toString());
-            call.resolve(ret);
-        } catch (Exception e) {
-            call.reject("No se pudo conservar el permiso de la carpeta: " + e.getMessage());
-        }
-    }
-
-    @PluginMethod
-    public void writeWorkbook(PluginCall call) {
-        String encoded = call.getString("data");
-        if (encoded == null || encoded.isEmpty()) {
-            call.reject("No se recibieron datos del Excel.");
-            return;
-        }
-        String saved = getContext().getSharedPreferences(PREFS, 0).getString(KEY_URI, null);
-        if (saved == null) {
-            call.reject("Primero selecciona una carpeta para guardar el Excel.");
-            return;
-        }
-        Uri tree = Uri.parse(saved);
-        Uri directory = DocumentsContract.buildDocumentUriUsingTree(tree,
-                DocumentsContract.getTreeDocumentId(tree));
-        String tempName = "Registro_Academico_actualizando.xlsx";
-        String finalName = "Registro_Academico.xlsx";
-        try {
-            Uri temp = findOrCreate(directory, tempName);
-            byte[] bytes = Base64.decode(encoded, Base64.DEFAULT);
-            try (OutputStream out = getContext().getContentResolver().openOutputStream(temp, "wt")) {
-                if (out == null) throw new FileNotFoundException("No se pudo abrir el archivo temporal.");
-                out.write(bytes);
-                out.flush();
-            }
-            Uri old = find(directory, finalName);
-            if (old != null) DocumentsContract.deleteDocument(getContext().getContentResolver(), old);
-            Uri renamed = DocumentsContract.renameDocument(getContext().getContentResolver(), temp, finalName);
-            if (renamed == null) throw new Exception("Android no pudo finalizar el reemplazo del Excel.");
-            JSObject ret = new JSObject();
-            ret.put("fileUri", renamed.toString());
-            call.resolve(ret);
-        } catch (Exception e) {
-            call.reject("No se pudo actualizar Registro_Academico.xlsx: " + e.getMessage());
-        }
-    }
-
-    private Uri findOrCreate(Uri parent, String name) throws Exception {
-        Uri found = find(parent, name);
-        if (found != null) return found;
-        return DocumentsContract.createDocument(getContext().getContentResolver(), parent,
-                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", name);
-    }
-
-    private Uri find(Uri parent, String name) {
-        Uri children = DocumentsContract.buildChildDocumentsUriUsingTree(parent,
-                DocumentsContract.getDocumentId(parent));
-        String[] projection = { DocumentsContract.Document.COLUMN_DOCUMENT_ID,
-                DocumentsContract.Document.COLUMN_DISPLAY_NAME };
-        try (Cursor cursor = getContext().getContentResolver().query(children, projection, null, null, null)) {
-            if (cursor != null) while (cursor.moveToNext()) {
-                if (name.equals(cursor.getString(1))) {
-                    return DocumentsContract.buildDocumentUriUsingTree(parent, cursor.getString(0));
-                }
-            }
-        } catch (Exception ignored) { }
-        return null;
-    }
-}
-JAVA
-          cat > android/app/src/main/java/com/yuni/asistencia/MainActivity.java <<'JAVA'
-package com.yuni.asistencia;
-
-import android.os.Bundle;
-import com.getcapacitor.BridgeActivity;
-
-public class MainActivity extends BridgeActivity {
-    @Override
-    public void onCreate(Bundle savedInstanceState) {
-        registerPlugin(DirectoryAccessPlugin.class);
-        super.onCreate(savedInstanceState);
-    }
-}
-JAVA
+                    package com.yuni.asistencia;
+                    
+                    import android.content.Intent;
+                    import android.net.Uri;
+                    import android.provider.DocumentsContract;
+                    import android.database.Cursor;
+                    import android.util.Base64;
+                    import com.getcapacitor.*;
+                    import com.getcapacitor.annotation.*;
+                    import java.io.OutputStream;
+                    import java.io.FileNotFoundException;
+                    
+                    @CapacitorPlugin(name = "DirectoryAccess")
+                    public class DirectoryAccessPlugin extends Plugin {
+                        private static final String PREFS = "asistencia_excel";
+                        private static final String KEY_URI = "folder_uri";
+                    
+                        @PluginMethod
+                        public void pickFolder(PluginCall call) {
+                            Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+                            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION |
+                                    Intent.FLAG_GRANT_WRITE_URI_PERMISSION |
+                                    Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+                            startActivityForResult(call, intent, "folderPicked");
+                        }
+                    
+                        @ActivityCallback
+                        private void folderPicked(PluginCall call, ActivityResult result) {
+                            if (call == null) return;
+                            if (result.getResultCode() != android.app.Activity.RESULT_OK || result.getData() == null) {
+                                call.reject("No se seleccionó ninguna carpeta.");
+                                return;
+                            }
+                            Uri uri = result.getData().getData();
+                            if (uri == null) {
+                                call.reject("Android no devolvió la carpeta seleccionada.");
+                                return;
+                            }
+                            try {
+                                getContext().getContentResolver().takePersistableUriPermission(uri,
+                                        Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+                                getContext().getSharedPreferences(PREFS, 0).edit().putString(KEY_URI, uri.toString()).apply();
+                                JSObject ret = new JSObject();
+                                ret.put("folderUri", uri.toString());
+                                call.resolve(ret);
+                            } catch (Exception e) {
+                                call.reject("No se pudo conservar el permiso de la carpeta: " + e.getMessage());
+                            }
+                        }
+                    
+                        @PluginMethod
+                        public void writeWorkbook(PluginCall call) {
+                            String encoded = call.getString("data");
+                            if (encoded == null || encoded.isEmpty()) {
+                                call.reject("No se recibieron datos del Excel.");
+                                return;
+                            }
+                            String saved = getContext().getSharedPreferences(PREFS, 0).getString(KEY_URI, null);
+                            if (saved == null) {
+                                call.reject("Primero selecciona una carpeta para guardar el Excel.");
+                                return;
+                            }
+                            Uri tree = Uri.parse(saved);
+                            Uri directory = DocumentsContract.buildDocumentUriUsingTree(tree,
+                                    DocumentsContract.getTreeDocumentId(tree));
+                            String tempName = "Registro_Academico_actualizando.xlsx";
+                            String finalName = "Registro_Academico.xlsx";
+                            try {
+                                Uri temp = findOrCreate(directory, tempName);
+                                byte[] bytes = Base64.decode(encoded, Base64.DEFAULT);
+                                try (OutputStream out = getContext().getContentResolver().openOutputStream(temp, "wt")) {
+                                    if (out == null) throw new FileNotFoundException("No se pudo abrir el archivo temporal.");
+                                    out.write(bytes);
+                                    out.flush();
+                                }
+                                Uri old = find(directory, finalName);
+                                if (old != null) DocumentsContract.deleteDocument(getContext().getContentResolver(), old);
+                                Uri renamed = DocumentsContract.renameDocument(getContext().getContentResolver(), temp, finalName);
+                                if (renamed == null) throw new Exception("Android no pudo finalizar el reemplazo del Excel.");
+                                JSObject ret = new JSObject();
+                                ret.put("fileUri", renamed.toString());
+                                call.resolve(ret);
+                            } catch (Exception e) {
+                                call.reject("No se pudo actualizar Registro_Academico.xlsx: " + e.getMessage());
+                            }
+                        }
+                    
+                        private Uri findOrCreate(Uri parent, String name) throws Exception {
+                            Uri found = find(parent, name);
+                            if (found != null) return found;
+                            return DocumentsContract.createDocument(getContext().getContentResolver(), parent,
+                                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", name);
+                        }
+                    
+                        private Uri find(Uri parent, String name) {
+                            Uri children = DocumentsContract.buildChildDocumentsUriUsingTree(parent,
+                                    DocumentsContract.getDocumentId(parent));
+                            String[] projection = { DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+                                    DocumentsContract.Document.COLUMN_DISPLAY_NAME };
+                            try (Cursor cursor = getContext().getContentResolver().query(children, projection, null, null, null)) {
+                                if (cursor != null) while (cursor.moveToNext()) {
+                                    if (name.equals(cursor.getString(1))) {
+                                        return DocumentsContract.buildDocumentUriUsingTree(parent, cursor.getString(0));
+                                    }
+                                }
+                            } catch (Exception ignored) { }
+                            return null;
+                        }
+                    }
+                    JAVA
+                    cat > android/app/src/main/java/com/yuni/asistencia/MainActivity.java <<'JAVA'
+          package com.yuni.asistencia;
+          
+          import android.os.Bundle;
+          import com.getcapacitor.BridgeActivity;
+          
+          public class MainActivity extends BridgeActivity {
+              @Override
+              public void onCreate(Bundle savedInstanceState) {
+                  registerPlugin(DirectoryAccessPlugin.class);
+                  super.onCreate(savedInstanceState);
+              }
+          }
+          JAVA
           sed -i 's/minSdkVersion = .*/minSdkVersion = 26/' android/variables.gradle
           npx cap sync android
           cd android && chmod +x gradlew && ./gradlew assembleDebug
