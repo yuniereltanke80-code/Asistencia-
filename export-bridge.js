@@ -31,4 +31,16 @@ window.AsistenciaExport = {
     });
     return saved.uri;
   }
+  async saveMasterWorkbook(blob) {
+    if (!blob || !blob.size) throw new Error('El libro Excel está vacío.');
+    const base64 = await blobToBase64(blob);
+    const saved = await Filesystem.writeFile({
+      path: 'Registro_Academico.xlsx',
+      data: base64,
+      directory: Directory.Data,
+      recursive: true
+    });
+    return saved.uri;
+  }
+
 };
