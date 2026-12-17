@@ -48,6 +48,7 @@ jobs:
           mkdir -p android/app/src/main/java/com/yuni/asistencia
           cat > android/app/src/main/java/com/yuni/asistencia/DirectoryAccessPlugin.java <<'JAVA'
                     package com.yuni.asistencia;
+                    import androidx.activity.result.ActivityResult;
                     
                     import android.content.Intent;
                     import android.net.Uri;
