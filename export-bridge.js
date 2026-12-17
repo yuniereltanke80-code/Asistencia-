@@ -30,7 +30,7 @@ window.AsistenciaExport = {
       dialogTitle: 'Guardar o compartir archivo'
     });
     return saved.uri;
-  }
+  },
   async saveMasterWorkbook(blob) {
     if (!blob || !blob.size) throw new Error('El libro Excel está vacío.');
     const base64 = await blobToBase64(blob);
