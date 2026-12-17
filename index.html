@@ -127,7 +127,42 @@
             .tab-btn { min-width: 112px; }
             th, td { padding: 6px; }
         }
-    </style>
+ 
+        /* Interfaz profesional de Mis grupos */
+        body { background:#f4f6fa; color:#172033; }
+        .grupo-home,.group-dashboard { max-width:1120px; margin:28px auto; padding:26px; }
+        .home-heading,.dashboard-hero { display:flex; justify-content:space-between; align-items:center; gap:16px; background:linear-gradient(125deg,#122b49,#1d456b); color:white; padding:30px; border-radius:20px; box-shadow:0 12px 28px rgba(18,43,73,.14); }
+        .home-heading h2,.dashboard-hero h2 { font-size:30px; font-weight:750; margin:5px 0; letter-spacing:-.6px; }
+        .home-heading p,.dashboard-hero p { color:#d7e5f2; margin:0; font-size:14px; }
+        .eyebrow { font-size:10px; letter-spacing:2px; font-weight:800; color:#9dc8ec; }
+        .home-mark { width:58px;height:58px;border-radius:18px;background:#ffffff20;display:grid;place-items:center;font-size:28px;font-weight:800;border:1px solid #ffffff30; }
+        .group-grid { display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:15px;margin-top:22px; }
+        .group-card { border:1px solid #e2e8f0;background:white;border-radius:16px;padding:19px;text-align:left;min-height:145px;box-shadow:0 4px 14px rgba(15,35,60,.045);transition:transform .15s,border-color .15s; }
+        .group-card:active,.action-card:active { transform:scale(.985); }
+        .group-card:hover { border-color:#8fb4d4; }
+        .group-card-top { display:flex;justify-content:space-between;align-items:center; }
+        .group-avatar { width:42px;height:42px;border-radius:13px;background:#eaf2f9;color:#1d4b72;display:grid;place-items:center;font-weight:800;font-size:15px; }
+        .group-count { font-size:11px;color:#718096;background:#f1f5f9;padding:5px 8px;border-radius:20px; }
+        .group-card strong { display:block;font-size:18px;margin-top:15px;color:#1b2d43; }
+        .group-card small { color:#718096;font-size:12px; }
+        .home-footer { display:flex;justify-content:space-between;color:#8995a5;font-size:10px;letter-spacing:1px;margin-top:28px;padding:12px 2px; }
+        .back-groups { color:#365b7e;font-size:13px;font-weight:700;margin-bottom:15px;padding:7px 0; }
+        .hero-stat { min-width:90px;text-align:center;background:#ffffff18;border:1px solid #ffffff30;border-radius:15px;padding:12px; }
+        .hero-stat strong { display:block;font-size:28px; }.hero-stat span { font-size:11px;color:#d7e5f2; }
+        .dashboard-section-title { font-size:15px;font-weight:750;margin:25px 0 13px;color:#283b50; }
+        .action-grid { display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:13px; }
+        .action-card { position:relative;text-align:left;background:white;border:1px solid #e2e8f0;border-radius:15px;padding:17px;min-height:145px;box-shadow:0 4px 14px rgba(15,35,60,.04); }
+        .action-card strong { display:block;color:#20354b;font-size:15px;margin-top:12px; }
+        .action-card small { display:block;color:#7a8797;font-size:11px;margin-top:5px;padding-right:12px; }
+        .action-icon { width:37px;height:37px;border-radius:11px;display:grid;place-items:center;font-size:19px;font-weight:700; }
+        .students-icon {background:#e8f1fb;color:#286090}.attendance-icon{background:#e6f5ee;color:#23835b}.evaluation-icon{background:#f1ecfc;color:#7352a3}.grades-icon{background:#fff3df;color:#a56b17}.summary-icon{background:#e8f4f5;color:#26747a}.search-icon{background:#fcecf0;color:#a34e68}
+        .action-arrow { position:absolute;right:17px;top:18px;color:#9aa8b6;font-size:18px; }
+        .dashboard-note { margin-top:22px;padding:12px 14px;border-radius:11px;background:#eaf1f7;color:#526b82;font-size:12px; }.dashboard-note span{color:#29956a;margin-right:7px}
+        body:not(.grupo-abierto) #navegacionModulos,body:not(.grupo-abierto) .tab-view { display:none !important; }
+        body.grupo-abierto #pantallaMisGrupos { display:none !important; }
+        body:not(.grupo-abierto) #pantallaGrupo { display:none !important; }
+        @media(max-width:600px){.grupo-home,.group-dashboard{margin:10px auto;padding:12px}.home-heading,.dashboard-hero{padding:22px 18px;border-radius:16px}.home-heading h2,.dashboard-hero h2{font-size:25px}.group-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.group-card{padding:13px;min-height:130px}.group-card strong{font-size:15px}.group-card small{font-size:10px}.action-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.action-card{padding:13px;min-height:145px}.action-card strong{font-size:13px}.action-card small{font-size:10px}.hero-stat{min-width:68px;padding:9px}.hero-stat strong{font-size:23px}}
+\n    </style>
 </head>
 
 <body class="text-gray-800">
@@ -170,8 +205,30 @@
             </div>
         </header>
 
+        <!-- INICIO: MIS GRUPOS -->
+        <section id="pantallaMisGrupos" class="grupo-home">
+            <div class="home-heading"><div><span class="eyebrow">ESPACIO DOCENTE</span><h2>Mis grupos</h2><p>Selecciona un grupo para gestionar su actividad académica.</p></div><div class="home-mark">A</div></div>
+            <div id="tarjetasMisGrupos" class="group-grid"></div>
+            <div class="home-footer"><span>ASISTENCIA · CONTROL ACADÉMICO</span><span id="totalGruposHome">0 grupos</span></div>
+        </section>
+        <!-- PANEL PRINCIPAL DEL GRUPO -->
+        <section id="pantallaGrupo" class="group-dashboard hidden">
+            <button class="back-groups" onclick="volverMisGrupos()">← Todos mis grupos</button>
+            <div class="dashboard-hero"><div><span class="eyebrow">ESPACIO DEL GRUPO</span><h2 id="tituloGrupoActivo">Grupo</h2><p id="subtituloGrupoActivo">Gestiona estudiantes y actividad académica.</p></div><div class="hero-stat"><strong id="totalEstudiantesGrupo">0</strong><span>Estudiantes</span></div></div>
+            <div class="dashboard-section-title">¿Qué deseas hacer?</div>
+            <div class="action-grid">
+                <button class="action-card" onclick="abrirModuloGrupo('carga')"><span class="action-icon students-icon">♙</span><strong>Estudiantes</strong><small>Añadir, editar o retirar estudiantes</small><span class="action-arrow">→</span></button>
+                <button class="action-card" onclick="abrirModuloGrupo('asistencia')"><span class="action-icon attendance-icon">✓</span><strong>Pasar lista</strong><small>Registrar presentes y ausentes</small><span class="action-arrow">→</span></button>
+                <button class="action-card" onclick="abrirModuloGrupo('evaluaciones')"><span class="action-icon evaluation-icon">▤</span><strong>Evaluaciones</strong><small>Crear y organizar evaluaciones</small><span class="action-arrow">→</span></button>
+                <button class="action-card" onclick="abrirModuloGrupo('calificaciones')"><span class="action-icon grades-icon">％</span><strong>Calificaciones</strong><small>Introducir notas y calcular promedios</small><span class="action-arrow">→</span></button>
+                <button class="action-card" onclick="abrirModuloGrupo('resumen')"><span class="action-icon summary-icon">▥</span><strong>Resumen de asistencia</strong><small>Consultar ausencias y justificaciones</small><span class="action-arrow">→</span></button>
+                <button class="action-card" onclick="abrirModuloGrupo('busqueda')"><span class="action-icon search-icon">⌕</span><strong>Buscar estudiante</strong><small>Consultar ficha e historial</small><span class="action-arrow">→</span></button>
+            </div>
+            <div class="dashboard-note"><span>●</span> Los cambios se guardan en este dispositivo.</div>
+        </section>
+
         <!-- Pestañas de navegación -->
-        <div class="bg-white shadow flex overflow-x-auto">
+        <div id="navegacionModulos" class="bg-white shadow flex overflow-x-auto">
             <button onclick="showTab('asistencia')" id="tab-asistencia" class="tab-btn tab-active flex-1 py-3 px-2 text-sm text-center">
                 1. Asistencia
             </button>
@@ -406,6 +463,7 @@
             renderizarEvaluaciones();
             actualizarSelectorGrupos();
             inicializarGradosGrupos();
+            renderizarMisGrupos();
         });
 
         function guardarTodo() {
@@ -424,7 +482,7 @@
                 if (!g) { g = { nombre: e.grado, grupos: [] }; grados.push(g); }
                 if (!g.grupos.includes(e.grupo)) g.grupos.push(e.grupo);
             });
-            guardarTodo(); renderizarGradosGrupos(); actualizarSelectoresAcademicos();
+            guardarTodo(); renderizarGradosGrupos(); actualizarSelectoresAcademicos(); renderizarMisGrupos();
         }
         function guardarGradoGrupo() {
             const nombre = document.getElementById("nuevoGrado").value.trim();
@@ -509,7 +567,7 @@
             const completo = (apellidos + " " + nombres).toLowerCase();
             if (estudiantes.some(e => (e.grado || "Sin grado") === grado && e.grupo === grupo && [e.apellidos,e.nombres].filter(Boolean).join(" ").toLowerCase() === completo)) return alert("Ese estudiante ya está registrado en el grupo.");
             estudiantes.push({ id: "est_" + Date.now() + "_" + Math.random().toString(36).slice(2,7), nombreCompleto: apellidos + " " + nombres, apellidos, nombres, grado, grupo });
-            guardarTodo(); renderizarPreviewEstudiantes(); renderizarGradosGrupos(); actualizarSelectorGrupos();
+            guardarTodo(); renderizarPreviewEstudiantes(); renderizarGradosGrupos(); actualizarSelectorGrupos(); renderizarMisGrupos();
             document.getElementById("manualApellidos").value = ""; document.getElementById("manualNombres").value = "";
             alert("Estudiante añadido correctamente al grupo.");
         }
@@ -583,11 +641,60 @@
         // ============================================
         // NAVEGACIÓN
         // ============================================
+        let grupoActivo = null;
+        function renderizarMisGrupos() {
+            const cont = document.getElementById('tarjetasMisGrupos');
+            const gruposVisibles = grados.flatMap(g => (g.grupos || []).map(gr => ({grado:g.nombre, grupo:gr})));
+            document.getElementById('totalGruposHome').textContent = gruposVisibles.length + (gruposVisibles.length === 1 ? ' grupo' : ' grupos');
+            cont.innerHTML = gruposVisibles.length ? gruposVisibles.map(item => {
+                const total = estudiantes.filter(e => (e.grado || 'Sin grado') === item.grado && e.grupo === item.grupo && !e.dadoDeBaja).length;
+                const payload = encodeURIComponent(JSON.stringify(item));
+                return '<button class="group-card" onclick="entrarGrupo(decodeURIComponent(\''+payload+'\'))"><div class="group-card-top"><span class="group-avatar">'+escaparHTML(item.grupo.slice(0,2).toUpperCase())+'</span><span class="group-count">'+total+' estudiantes</span></div><strong>'+escaparHTML(item.grupo)+'</strong><small>'+escaparHTML(item.grado)+'</small></button>';
+            }).join('') : '<div class="bg-white rounded-xl p-6 text-center" style="grid-column:1/-1;border:1px dashed #cbd5e1"><strong>Aún no tienes grupos</strong><p style="color:#718096;font-size:13px;margin:8px 0 14px">Crea tu primer grado y grupo para comenzar.</p><button class="bg-blue-700 text-white rounded-lg px-4 py-2" onclick="mostrarGestionGrupos()">＋ Crear grupo</button></div>';
+        }
+        function entrarGrupo(payload) {
+            grupoActivo = JSON.parse(payload);
+            document.body.classList.add('grupo-abierto');
+            document.getElementById('pantallaGrupo').classList.remove('hidden');
+            document.getElementById('tituloGrupoActivo').textContent = grupoActivo.grupo;
+            document.getElementById('subtituloGrupoActivo').textContent = grupoActivo.grado + ' · Gestión académica';
+            document.getElementById('totalEstudiantesGrupo').textContent = estudiantes.filter(e => (e.grado || 'Sin grado') === grupoActivo.grado && e.grupo === grupoActivo.grupo && !e.dadoDeBaja).length;
+            const setPair=(a,b)=>{const x=document.getElementById(a),y=document.getElementById(b);if(x&&y){x.value=grupoActivo.grado;actualizarSelectorGrupo(a,b);y.value=grupoActivo.grupo;}};
+            setPair('defaultGrado','defaultGrupo');setPair('manualGrado','manualGrupo');setPair('calGrado','calGrupo');setPair('exportGrado','exportGrupo');
+            const eg=document.getElementById('evalGrado');if(eg)eg.value=grupoActivo.grado;
+            const ag=document.getElementById('selectorGrupoAsistencia');if(ag)ag.value=grupoActivo.grupo;
+            renderizarMisGrupos();
+        }
+        function volverMisGrupos() {
+            document.body.classList.remove('grupo-abierto');
+            document.getElementById('pantallaGrupo').classList.add('hidden');
+            document.querySelectorAll('.tab-view').forEach(el=>el.classList.add('hidden'));
+            renderizarMisGrupos();
+        }
+        function mostrarGestionGrupos() { document.body.classList.add('grupo-abierto'); document.getElementById('pantallaMisGrupos').classList.add('hidden'); document.getElementById('pantallaGrupo').classList.add('hidden'); showTab('carga'); }
+        function abrirModuloGrupo(modulo) {
+            if (!grupoActivo) return;
+            if (modulo === 'resumen') {
+                showTab('asistencia');
+                document.getElementById('panelResumenAusencias').classList.remove('hidden');
+                calcularResumenAusencias();
+                return;
+            }
+            showTab(modulo);
+        }
         function showTab(tabName) {
             document.querySelectorAll('.tab-view').forEach(el => el.classList.add('hidden'));
             document.getElementById(`view-${tabName}`).classList.remove('hidden');
             document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('tab-active'));
             document.getElementById(`tab-${tabName}`).classList.add('tab-active');
+            if (grupoActivo) {
+                const setPair=(a,b)=>{const x=document.getElementById(a),y=document.getElementById(b);if(x&&y){x.value=grupoActivo.grado;actualizarSelectorGrupo(a,b);y.value=grupoActivo.grupo;}};
+                if(tabName==='carga'){setPair('defaultGrado','defaultGrupo');setPair('manualGrado','manualGrupo');}
+                if(tabName==='calificaciones'){setPair('calGrado','calGrupo');calificacionesBuscadas=true;}
+                if(tabName==='evaluaciones')document.getElementById('evalGrado').value=grupoActivo.grado;
+                if(tabName==='asistencia')document.getElementById('selectorGrupoAsistencia').value=grupoActivo.grupo;
+                if(tabName==='busqueda'){document.getElementById('busqGrupo').value=grupoActivo.grupo;}
+            }
             if (tabName === 'calificaciones') renderizarTablaCalificaciones();
             if (tabName === 'asistencia') cargarAsistenciaGrupo();
         }
@@ -610,7 +717,7 @@
                 tbody.innerHTML = '<tr><td colspan="6" class="p-4 text-center text-gray-500">Selecciona un grupo para ver la asistencia</td></tr>';
                 return;
             }
-            const estudiantesGrupo = estudiantes.filter(e => e.grupo === grupo);
+            const estudiantesGrupo = estudiantes.filter(e => e.grupo === grupo && (!grupoActivo || ((e.grado || 'Sin grado') === grupoActivo.grado)));
             tbody.innerHTML = estudiantesGrupo.map((est, indice) => {
                 const key = `${fecha}_${grupo}_${est.id}`;
                 const asist = asistencias[key] || { presente: true, obs: '', justificacion: '', evaluacion: '' };
