@@ -1132,6 +1132,85 @@
             document.getElementById('resultadoBusqueda').classList.remove('hidden');
         }
 
+
+        function crearLibroMaestroExcel() {
+            if(typeof XLSX==='undefined') throw new Error('El módulo Excel no está disponible.');
+            const wb=XLSX.utils.book_new();
+            const meses=[{n:9,t:'Septiembre'},{n:10,t:'Octubre'},{n:11,t:'Noviembre'},{n:12,t:'Diciembre'},{n:1,t:'Enero'},{n:2,t:'Febrero'},{n:3,t:'Marzo'},{n:4,t:'Abril'},{n:5,t:'Mayo'},{n:6,t:'Junio'}];
+            const grupos=[...new Set(estudiantes.map(e=>String(e.grupo||'Sin grupo')))].sort((a,b)=>a.localeCompare(b,'es',{numeric:true}));
+            function numeroGrupo(nombre){const m=String(nombre).match(/(?:grupo\s*)?(\d+)/i);if(m){const n=Number(m[1]);if(n>=1&&n<=6)return n;}const p=grupos.indexOf(String(nombre));return p>=0&&p<6?p+1:0;}
+            const porGrupo=Array.from({length:6},()=>[]);
+            estudiantes.forEach(e=>{const n=numeroGrupo(e.grupo);if(n)porGrupo[n-1].push(e);});
+            for(let gi=0;gi<6;gi++){
+                const lista=porGrupo[gi].sort((a,b)=>String(a.apellidos).localeCompare(String(b.apellidos),'es')||String(a.nombres).localeCompare(String(b.nombres),'es'));
+                const bloques=meses.map(m=>{
+                    const notas=lista.map(est=>{
+                        const arr=[];
+                        evaluaciones.filter(ev=>{const d=new Date(String(ev.fecha||'')+'T00:00:00');return !isNaN(d)&&d.getMonth()+1===m.n&&(ev.grado||'Sin grado')===(est.grado||'Sin grado')&&(ev.grupo==='*'||(ev.grupo||'Sin grupo')===est.grupo);}).forEach(ev=>{
+                            const c=calificaciones[est.id+'_'+ev.id]||{};
+                            if(c.nota!==''&&c.nota!==undefined&&c.nota!==null)arr.push(Number(c.nota));
+                            if(c.reeval!==''&&c.reeval!==undefined&&c.reeval!==null)arr.push(Number(c.reeval));
+                        });
+                        return arr;
+                    });
+                    return {mes:m,notas:notas,slots:Math.max(4,...notas.map(a=>a.length))};
+                });
+                const encabezado=['N.º','Apellidos','Nombres','Grado','Grupo'];
+                bloques.forEach(b=>{for(let k=1;k<=b.slots;k++)encabezado.push(b.mes.t+' - Nota '+k);encabezado.push(b.mes.t+' - Suma',b.mes.t+' - Cantidad',b.mes.t+' - Promedio');});
+                const filas=[encabezado];
+                lista.forEach((est,i)=>{
+                    const fila=[i+1,est.apellidos||'',est.nombres||'',est.grado||'Sin grado',est.grupo||''];
+                    bloques.forEach(b=>{
+                        const arr=b.notas[i],suma=arr.reduce((a,v)=>a+v,0);
+                        for(let k=0;k<b.slots;k++)fila.push(arr[k]===undefined?'':arr[k]);
+                        fila.push(arr.length?suma:'',arr.length,arr.length?Number((suma/arr.length).toFixed(2)):'');
+                    });
+                    filas.push(fila);
+                });
+                const ws=XLSX.utils.aoa_to_sheet(filas);ws['!freeze']={xSplit:5,ySplit:1};
+                XLSX.utils.book_append_sheet(wb,ws,'grupo'+(gi+1));
+            }
+            const resumen=[['N.º','Grupo','Grado','Apellidos','Nombres','Cantidad de notas','Suma','Promedio','Notas < 3','Notas 3 a 3.99','Notas >= 4']];
+            const todos=estudiantes.slice().sort((a,b)=>String(a.grupo).localeCompare(String(b.grupo),'es',{numeric:true})||String(a.apellidos).localeCompare(String(b.apellidos),'es'));
+            let total=0,bajoTotal=0,medioTotal=0,altoTotal=0;
+            todos.forEach((est,i)=>{
+                const arr=[];
+                evaluaciones.filter(ev=>(ev.grado||'Sin grado')===(est.grado||'Sin grado')&&(ev.grupo==='*'||(ev.grupo||'Sin grupo')===est.grupo)).forEach(ev=>{
+                    const c=calificaciones[est.id+'_'+ev.id]||{};
+                    if(c.nota!==''&&c.nota!==undefined&&c.nota!==null)arr.push(Number(c.nota));
+                    if(c.reeval!==''&&c.reeval!==undefined&&c.reeval!==null)arr.push(Number(c.reeval));
+                });
+                const suma=arr.reduce((a,v)=>a+v,0),bajo=arr.filter(v=>v<3).length,medio=arr.filter(v=>v>=3&&v<4).length,alto=arr.filter(v=>v>=4).length;
+                total+=arr.length;bajoTotal+=bajo;medioTotal+=medio;altoTotal+=alto;
+                resumen.push([i+1,est.grupo||'',est.grado||'Sin grado',est.apellidos||'',est.nombres||'',arr.length,arr.length?suma:'',arr.length?Number((suma/arr.length).toFixed(2)):'',bajo,medio,alto]);
+            });
+            resumen.push([]);resumen.push(['Distribución general','Cantidad','Porcentaje']);
+            [['Notas inferiores a 3',bajoTotal],['Notas de 3 a 3.99',medioTotal],['Notas de 4 o más',altoTotal]].forEach(x=>resumen.push([x[0],x[1],total?Number((x[1]/total*100).toFixed(2))+'%':'0%']));
+            XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(resumen),'resultados');
+            return wb;
+        }
+
+        function programarSincronizacionExcelMaestro() {
+            if(temporizadorExcelMaestro)clearTimeout(temporizadorExcelMaestro);
+            temporizadorExcelMaestro=setTimeout(async()=>{
+                const estado=document.getElementById('estadoExcelMaestro');
+                try{
+                    if(!window.AsistenciaExport||!window.Capacitor||!window.Capacitor.isNativePlatform()){
+                        if(estado)estado.textContent='📗 Datos guardados en este dispositivo. La base Excel maestra se sincroniza en la APK Android instalada.';
+                        return;
+                    }
+                    const wb=crearLibroMaestroExcel();
+                    const bytes=XLSX.write(wb,{bookType:'xlsx',type:'array'});
+                    const blob=new Blob([bytes],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+                    await window.AsistenciaExport.saveMasterWorkbook(blob);
+                    if(estado)estado.textContent='✅ Base Excel local actualizada automáticamente: Registro_Academico.xlsx';
+                }catch(error){
+                    console.error('Sincronización Excel maestro:',error);
+                    if(estado)estado.textContent='⚠️ Los datos están guardados en la app, pero falló la actualización del Excel: '+(error.message||'error');
+                }
+            },1200);
+        }
+
         // ============================================
         // EXPORTAR DATOS
         // ============================================
