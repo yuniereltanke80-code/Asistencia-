@@ -164,6 +164,7 @@
                     <button onclick="exportarJSON()" class="w-full text-left text-sm py-2">📄 Respaldo completo JSON</button>
                     <button onclick="exportarExcel()" class="w-full text-left text-sm py-2">📊 Exportar Excel (.xlsx)</button>
                     <button onclick="exportarBaseMaestra()" class="w-full text-left text-sm py-2">📚 Exportar base maestra (7 hojas)</button>
+                    <button onclick="elegirCarpetaExcelMaestro()" class="w-full text-left text-sm py-2">📂 Elegir carpeta para sincronización automática</button>
                     <button onclick="exportarWord()" class="w-full text-left text-sm py-2">📝 Exportar Word (.docx)</button>
                 </div>
             </div>
@@ -1197,7 +1198,7 @@
                 const estado=document.getElementById('estadoExcelMaestro');
                 try{
                     if(!window.AsistenciaExport||!window.Capacitor||!window.Capacitor.isNativePlatform()){
-                        if(estado)estado.textContent='📗 Datos guardados en este dispositivo. La base Excel maestra se sincroniza en la APK Android instalada.';
+                        if(estado)estado.textContent='📗 Elige primero una carpeta del teléfono desde el menú de exportación para sincronizar el Excel allí.';
                         return;
                     }
                     const wb=crearLibroMaestroExcel();
@@ -1207,7 +1208,7 @@
                     if(estado)estado.textContent='✅ Base Excel local actualizada automáticamente: Registro_Academico.xlsx';
                 }catch(error){
                     console.error('Sincronización Excel maestro:',error);
-                    if(estado)estado.textContent='⚠️ Los datos están guardados en la app, pero falló la actualización del Excel: '+(error.message||'error');
+                    if(estado)estado.textContent='⚠️ No se actualizó el Excel: '+(error.message||'elige una carpeta desde el menú de exportación');
                 }
             },1200);
         }
@@ -1229,6 +1230,18 @@
                 evaluacionesExport: evaluaciones.filter(e => (e.grado || 'Sin grado') === grado && ((e.grupo || 'Sin grupo') === grupo || e.grupo === '*')),
                 etiqueta: (grado + '_' + grupo).replace(/[^a-z0-9_-]/gi, '_')
             };
+        }
+
+        async function elegirCarpetaExcelMaestro() {
+            try {
+                if (!window.AsistenciaExport || !window.AsistenciaExport.chooseMasterFolder) throw new Error('Esta función requiere la APK Android actualizada.');
+                await window.AsistenciaExport.chooseMasterFolder();
+                alert('Carpeta seleccionada. A partir de ahora el archivo Registro_Academico.xlsx se actualizará allí automáticamente.');
+                programarSincronizacionExcelMaestro();
+            } catch (error) {
+                if (error && error.message && error.message.includes('No se seleccionó')) return;
+                alert('No se pudo seleccionar la carpeta: '+(error.message||'error desconocido'));
+            }
         }
 
         async function exportarBaseMaestra() {
