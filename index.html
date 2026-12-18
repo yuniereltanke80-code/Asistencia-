@@ -1251,7 +1251,7 @@
             const wb=XLSX.utils.book_new();
             const meses=[{n:9,t:'Septiembre'},{n:10,t:'Octubre'},{n:11,t:'Noviembre'},{n:12,t:'Diciembre'},{n:1,t:'Enero'},{n:2,t:'Febrero'},{n:3,t:'Marzo'},{n:4,t:'Abril'},{n:5,t:'Mayo'},{n:6,t:'Junio'}];
             const grupos=[...new Set(estudiantes.map(e=>String(e.grupo||'Sin grupo')))].sort((a,b)=>a.localeCompare(b,'es',{numeric:true}));
-            function numeroGrupo(nombre){const m=String(nombre).match(/(?:grupo\\s*)?(\\d+)/i);if(m){const n=Number(m[1]);if(n>=1&&n<=6)return n;}const p=grupos.indexOf(String(nombre));return p>=0&&p<6?p+1:0;}
+            function numeroGrupo(nombre){const m=String(nombre).match(/(?:grupo\s*)?(\d+)/i);if(m){const n=Number(m[1]);if(n>=1&&n<=6)return n;}const p=grupos.indexOf(String(nombre));return p>=0&&p<6?p+1:0;}
             const porGrupo=Array.from({length:6},()=>[]);
             estudiantes.forEach(e=>{const n=numeroGrupo(e.grupo);if(n)porGrupo[n-1].push(e);});
             const leyenda=[['Mes','N.º evaluación','Vía','Tema','Fecha','Nota máxima']];
