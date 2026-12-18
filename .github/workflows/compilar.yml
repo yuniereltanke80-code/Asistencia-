@@ -61,13 +61,13 @@ jobs:
           import re
           tag = re.sub(r'\s+android:icon="[^"]*"', '', tag)
           tag = re.sub(r'\s+android:roundIcon="[^"]*"', '', tag)
-          tag += ' android:icon="@mipmap/asistencia_launcher" android:roundIcon="@mipmap/asistencia_launcher_round"'
+          tag += ' android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher_round"'
           xml = xml[:start] + tag + xml[finish:]
           p.write_text(xml)
           print("Iconos asignados en el manifiesto:", p)
           PY
-          grep -q 'android:icon="@mipmap/asistencia_launcher"' android/app/src/main/AndroidManifest.xml
-          grep -q 'android:roundIcon="@mipmap/asistencia_launcher_round"' android/app/src/main/AndroidManifest.xml
+          grep -q 'android:icon="@mipmap/ic_launcher"' android/app/src/main/AndroidManifest.xml
+          grep -q 'android:roundIcon="@mipmap/ic_launcher_round"' android/app/src/main/AndroidManifest.xml
           mkdir -p android/app/src/main/res/mipmap-anydpi
           cat > android/app/src/main/res/mipmap-anydpi/asistencia_launcher.xml <<'XML'
           <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
