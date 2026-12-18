@@ -46,21 +46,25 @@ jobs:
           test -s www/lib/lang/spa.traineddata.gz
           npx cap add android
 
-          # Fijar los atributos de icono directamente en el elemento application
+          # Asignar iconos al elemento application del manifiesto
           python3 - <<'PY'
           from pathlib import Path
-          import re
           p = Path("android/app/src/main/AndroidManifest.xml")
           xml = p.read_text()
-          m = re.search(r'<application\\b[^>]*>', xml, re.S)
-          if not m:
-              raise SystemExit("No se encontró el elemento application del manifiesto")
-          tag = m.group(0)
+          start = xml.find("<application")
+          if start < 0:
+              raise SystemExit("No se encontró <application en " + str(p))
+          finish = xml.find(">", start)
+          if finish < 0:
+              raise SystemExit("La etiqueta <application está incompleta")
+          tag = xml[start:finish]
+          import re
           tag = re.sub(r'\\s+android:icon="[^"]*"', '', tag)
           tag = re.sub(r'\\s+android:roundIcon="[^"]*"', '', tag)
-          tag = tag[:-1] + ' android:icon="@mipmap/asistencia_launcher" android:roundIcon="@mipmap/asistencia_launcher_round">'
-          p.write_text(xml[:m.start()] + tag + xml[m.end():])
-          print("Manifiesto configurado con el icono personalizado.")
+          tag += ' android:icon="@mipmap/asistencia_launcher" android:roundIcon="@mipmap/asistencia_launcher_round"'
+          xml = xml[:start] + tag + xml[finish:]
+          p.write_text(xml)
+          print("Iconos asignados en el manifiesto:", p)
           PY
           grep -q 'android:icon="@mipmap/asistencia_launcher"' android/app/src/main/AndroidManifest.xml
           grep -q 'android:roundIcon="@mipmap/asistencia_launcher_round"' android/app/src/main/AndroidManifest.xml
