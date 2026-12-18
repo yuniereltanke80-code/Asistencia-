@@ -2,7 +2,7 @@ name: Compilar APK
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, mejoras-asistencia-ocr-exportacion]
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -19,13 +19,183 @@ jobs:
           mkdir -p app/www/lib/core app/www/lib/lang
           cp index.html app/www/
           echo '{"appId":"com.yuni.asistencia","appName":"Asistencia","webDir":"www"}' > app/capacitor.config.json
-          echo '{"name":"a","version":"1.0.0","private":true,"dependencies":{"@capacitor/android":"^6.1.2","@capacitor/core":"^6.1.2","@capacitor/filesystem":"^6.0.1","@capacitor/share":"^6.0.2","@tesseract.js-data/spa":"^1.0.0","tesseract.js":"^5.1.1","tesseract.js-core":"^5.1.1"},"devDependencies":{"@capacitor/cli":"^6.1.2"}}' > app/package.json
+          echo '{"name":"a","version":"1.0.0","private":true,"dependencies":{"@capacitor/android":"^6.1.2","@capacitor/core":"^6.1.2","@capacitor/filesystem":"^6.0.1","@capacitor/share":"^6.0.2","@tesseract.js-data/spa":"^1.0.0","tesseract.js":"^5.1.1","tesseract.js-core":"^5.1.1","xlsx":"https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz","mammoth":"^1.8.0","html-docx-js":"^0.3.1"},"devDependencies":{"@capacitor/cli":"^6.1.2","esbuild":"^0.24.0"}}' > app/package.json
           cd app
           npm install
-          cp node_modules/tesseract.js/dist/tesseract.min.js node_modules/tesseract.js/dist/worker.min.js www/lib/
+          cp node_modules/tesseract.js/dist/tesseract.min.js www/lib/
+          cp node_modules/tesseract.js/dist/worker.min.js www/lib/
           cp node_modules/tesseract.js-core/tesseract-core*.js www/lib/core/
+          cp node_modules/tesseract.js-core/tesseract-core*.wasm www/lib/core/ 2>/dev/null || true
           find node_modules/@tesseract.js-data/spa -name 'spa.traineddata.gz' | head -1 | xargs -I{} cp {} www/lib/lang/
+          cp node_modules/xlsx/dist/xlsx.full.min.js www/lib/
+          cp node_modules/mammoth/mammoth.browser.js www/lib/mammoth.browser.min.js
+          cp node_modules/html-docx-js/dist/html-docx.js www/lib/
+          cp ../export-bridge.js ./export-bridge.js
+          npx esbuild export-bridge.js --bundle --format=iife --platform=browser --outfile=www/lib/export-bridge.js
+          test -s www/lib/tesseract.min.js
+          test -s www/lib/worker.min.js
+          test -s www/lib/xlsx.full.min.js
+          test -s www/lib/mammoth.browser.min.js
+          test -s www/lib/html-docx.js
+          test -s www/lib/export-bridge.js
+          test -s www/lib/core/tesseract-core.wasm.js
+          test -s www/lib/core/tesseract-core-simd.wasm.js
+          test -s www/lib/core/tesseract-core-lstm.wasm.js
+          test -s www/lib/core/tesseract-core-simd-lstm.wasm.js
+          test -s www/lib/lang/spa.traineddata.gz
           npx cap add android
+
+          # Icono adaptativo profesional de Asistencia
+          mkdir -p android/app/src/main/res/mipmap-anydpi-v26 android/app/src/main/res/drawable android/app/src/main/res/values
+          cat > android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml <<'XML'
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@color/launcher_background"/>
+              <foreground android:drawable="@drawable/ic_launcher_foreground"/>
+          </adaptive-icon>
+          XML
+          cp android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
+          cat > android/app/src/main/res/values/launcher_colors.xml <<'XML'
+          <resources><color name="launcher_background">#061943</color></resources>
+          XML
+          cat > android/app/src/main/res/drawable/ic_launcher_foreground.xml <<'XML'
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+              <path android:fillColor="#061943" android:pathData="M0,0h108v108h-108z"/>
+              <path android:fillColor="#FFFFFF" android:pathData="M28,25h52c5,0 9,4 9,9v45c0,5 -4,9 -9,9h-52c-5,0 -9,-4 -9,-9v-45c0,-5 4,-9 9,-9z"/>
+              <path android:fillColor="#10B8F2" android:pathData="M39,17h30c4,0 7,3 7,7v7h-44v-7c0,-4 3,-7 7,-7z"/>
+              <path android:fillColor="#18345D" android:pathData="M34,43a5,5 0,1 0,0.1 0 M34,59a5,5 0,1 0,0.1 0 M34,75a5,5 0,1 0,0.1 0"/>
+              <path android:fillColor="#D8E7F8" android:pathData="M45,41h29v4h-29z M45,57h29v4h-29z M45,73h18v4h-18z"/>
+              <path android:fillColor="#087CF0" android:pathData="M76,65a18,18 0,1 0,0.1 0"/>
+              <path android:fillColor="#FFFFFF" android:pathData="M72,78l-7,-7 3.5,-3.5 3.5,3.5 9,-9 3.5,3.5z"/>
+          </vector>
+          XML
+          mkdir -p android/app/src/main/java/com/yuni/asistencia
+          cat > android/app/src/main/java/com/yuni/asistencia/DirectoryAccessPlugin.java <<'JAVA'
+                    package com.yuni.asistencia;
+                    import androidx.activity.result.ActivityResult;
+                    
+                    import android.content.Intent;
+                    import android.net.Uri;
+                    import android.provider.DocumentsContract;
+                    import android.database.Cursor;
+                    import android.util.Base64;
+                    import com.getcapacitor.*;
+                    import com.getcapacitor.annotation.*;
+                    import java.io.OutputStream;
+                    import java.io.FileNotFoundException;
+                    
+                    @CapacitorPlugin(name = "DirectoryAccess")
+                    public class DirectoryAccessPlugin extends Plugin {
+                        private static final String PREFS = "asistencia_excel";
+                        private static final String KEY_URI = "folder_uri";
+                    
+                        @PluginMethod
+                        public void pickFolder(PluginCall call) {
+                            Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+                            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION |
+                                    Intent.FLAG_GRANT_WRITE_URI_PERMISSION |
+                                    Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+                            startActivityForResult(call, intent, "folderPicked");
+                        }
+                    
+                        @ActivityCallback
+                        private void folderPicked(PluginCall call, ActivityResult result) {
+                            if (call == null) return;
+                            if (result.getResultCode() != android.app.Activity.RESULT_OK || result.getData() == null) {
+                                call.reject("No se seleccionó ninguna carpeta.");
+                                return;
+                            }
+                            Uri uri = result.getData().getData();
+                            if (uri == null) {
+                                call.reject("Android no devolvió la carpeta seleccionada.");
+                                return;
+                            }
+                            try {
+                                getContext().getContentResolver().takePersistableUriPermission(uri,
+                                        Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+                                getContext().getSharedPreferences(PREFS, 0).edit().putString(KEY_URI, uri.toString()).apply();
+                                JSObject ret = new JSObject();
+                                ret.put("folderUri", uri.toString());
+                                call.resolve(ret);
+                            } catch (Exception e) {
+                                call.reject("No se pudo conservar el permiso de la carpeta: " + e.getMessage());
+                            }
+                        }
+                    
+                        @PluginMethod
+                        public void writeWorkbook(PluginCall call) {
+                            String encoded = call.getString("data");
+                            if (encoded == null || encoded.isEmpty()) {
+                                call.reject("No se recibieron datos del Excel.");
+                                return;
+                            }
+                            String saved = getContext().getSharedPreferences(PREFS, 0).getString(KEY_URI, null);
+                            if (saved == null) {
+                                call.reject("Primero selecciona una carpeta para guardar el Excel.");
+                                return;
+                            }
+                            Uri tree = Uri.parse(saved);
+                            Uri directory = DocumentsContract.buildDocumentUriUsingTree(tree,
+                                    DocumentsContract.getTreeDocumentId(tree));
+                            String tempName = "Registro_Academico_actualizando.xlsx";
+                            String finalName = "Registro_Academico.xlsx";
+                            try {
+                                Uri temp = findOrCreate(directory, tempName);
+                                byte[] bytes = Base64.decode(encoded, Base64.DEFAULT);
+                                try (OutputStream out = getContext().getContentResolver().openOutputStream(temp, "wt")) {
+                                    if (out == null) throw new FileNotFoundException("No se pudo abrir el archivo temporal.");
+                                    out.write(bytes);
+                                    out.flush();
+                                }
+                                Uri old = find(directory, finalName);
+                                if (old != null) DocumentsContract.deleteDocument(getContext().getContentResolver(), old);
+                                Uri renamed = DocumentsContract.renameDocument(getContext().getContentResolver(), temp, finalName);
+                                if (renamed == null) throw new Exception("Android no pudo finalizar el reemplazo del Excel.");
+                                JSObject ret = new JSObject();
+                                ret.put("fileUri", renamed.toString());
+                                call.resolve(ret);
+                            } catch (Exception e) {
+                                call.reject("No se pudo actualizar Registro_Academico.xlsx: " + e.getMessage());
+                            }
+                        }
+                    
+                        private Uri findOrCreate(Uri parent, String name) throws Exception {
+                            Uri found = find(parent, name);
+                            if (found != null) return found;
+                            return DocumentsContract.createDocument(getContext().getContentResolver(), parent,
+                                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", name);
+                        }
+                    
+                        private Uri find(Uri parent, String name) {
+                            Uri children = DocumentsContract.buildChildDocumentsUriUsingTree(parent,
+                                    DocumentsContract.getDocumentId(parent));
+                            String[] projection = { DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+                                    DocumentsContract.Document.COLUMN_DISPLAY_NAME };
+                            try (Cursor cursor = getContext().getContentResolver().query(children, projection, null, null, null)) {
+                                if (cursor != null) while (cursor.moveToNext()) {
+                                    if (name.equals(cursor.getString(1))) {
+                                        return DocumentsContract.buildDocumentUriUsingTree(parent, cursor.getString(0));
+                                    }
+                                }
+                            } catch (Exception ignored) { }
+                            return null;
+                        }
+                    }
+          JAVA
+          cat > android/app/src/main/java/com/yuni/asistencia/MainActivity.java <<'JAVA'
+          package com.yuni.asistencia;
+          
+          import android.os.Bundle;
+          import com.getcapacitor.BridgeActivity;
+          
+          public class MainActivity extends BridgeActivity {
+              @Override
+              public void onCreate(Bundle savedInstanceState) {
+                  registerPlugin(DirectoryAccessPlugin.class);
+                  super.onCreate(savedInstanceState);
+              }
+          }
+          JAVA
           sed -i 's/minSdkVersion = .*/minSdkVersion = 26/' android/variables.gradle
           npx cap sync android
           cd android && chmod +x gradlew && ./gradlew assembleDebug
