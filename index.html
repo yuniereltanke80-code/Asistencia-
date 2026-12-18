@@ -1251,47 +1251,65 @@
             const wb=XLSX.utils.book_new();
             const meses=[{n:9,t:'Septiembre'},{n:10,t:'Octubre'},{n:11,t:'Noviembre'},{n:12,t:'Diciembre'},{n:1,t:'Enero'},{n:2,t:'Febrero'},{n:3,t:'Marzo'},{n:4,t:'Abril'},{n:5,t:'Mayo'},{n:6,t:'Junio'}];
             const grupos=[...new Set(estudiantes.map(e=>String(e.grupo||'Sin grupo')))].sort((a,b)=>a.localeCompare(b,'es',{numeric:true}));
-            function numeroGrupo(nombre){const m=String(nombre).match(/(?:grupo\s*)?(\d+)/i);if(m){const n=Number(m[1]);if(n>=1&&n<=6)return n;}const p=grupos.indexOf(String(nombre));return p>=0&&p<6?p+1:0;}
+            function numeroGrupo(nombre){const m=String(nombre).match(/(?:grupo\\s*)?(\\d+)/i);if(m){const n=Number(m[1]);if(n>=1&&n<=6)return n;}const p=grupos.indexOf(String(nombre));return p>=0&&p<6?p+1:0;}
             const porGrupo=Array.from({length:6},()=>[]);
             estudiantes.forEach(e=>{const n=numeroGrupo(e.grupo);if(n)porGrupo[n-1].push(e);});
+            const leyenda=[['Mes','N.º evaluación','Vía','Tema','Fecha','Nota máxima']];
             for(let gi=0;gi<6;gi++){
                 const lista=porGrupo[gi].sort((a,b)=>String(a.apellidos).localeCompare(String(b.apellidos),'es')||String(a.nombres).localeCompare(String(b.nombres),'es'));
                 const bloques=meses.map(m=>{
-                    const notas=lista.map(est=>{
-                        const arr=[];
-                        evaluaciones.filter(ev=>{const d=new Date(String(ev.fecha||'')+'T00:00:00');return !isNaN(d)&&d.getMonth()+1===m.n&&(ev.grado||'Sin grado')===(est.grado||'Sin grado')&&(ev.grupo==='*'||(ev.grupo||'Sin grupo')===est.grupo);}).forEach(ev=>{
-                            const c=calificaciones[est.id+'_'+ev.id]||{};
-                            if(c.nota!==''&&c.nota!==undefined&&c.nota!==null)arr.push(Number(c.nota));
-                            if(c.reeval!==''&&c.reeval!==undefined&&c.reeval!==null)arr.push(Number(c.reeval));
-                        });
-                        return arr;
-                    });
-                    return {mes:m,notas:notas,slots:Math.max(4,...notas.map(a=>a.length))};
+                    const evs=evaluaciones.filter(ev=>{const d=new Date(String(ev.fecha||'')+'T00:00:00');return !isNaN(d)&&d.getMonth()+1===m.n&&lista.some(est=>(ev.grado||'Sin grado')===(est.grado||'Sin grado')&&(ev.grupo==='*'||(ev.grupo||'Sin grupo')===est.grupo));}).sort((a,b)=>obtenerNumeroEvaluacion(a)-obtenerNumeroEvaluacion(b));
+                    return {mes:m,evs:evs};
                 });
-                const encabezado=['N.º','Apellidos','Nombres','Grado','Grupo'];
-                bloques.forEach(b=>{for(let k=1;k<=b.slots;k++)encabezado.push(b.mes.t+' - Nota '+k);encabezado.push(b.mes.t+' - Suma',b.mes.t+' - Cantidad',b.mes.t+' - Promedio');});
-                const filas=[encabezado];
+                const filaMes=['N.º','Apellidos','Nombres','Grado','Grupo'];
+                const filaNums=['','','','',''];
+                const merges=[];
+                let col=5;
+                bloques.forEach(b=>{
+                    const ini=col;
+                    b.evs.forEach(ev=>{
+                        const n=obtenerNumeroEvaluacion(ev);
+                        filaNums.push(String(n),String(n)+' R');
+                        col+=2;
+                        leyenda.push([b.mes.t,n,ev.via||'Sin especificar',ev.tema||'',ev.fecha||'',ev.notaMax||5]);
+                    });
+                    filaNums.push('Suma','Cantidad','Promedio');col+=3;
+                    filaMes.push(b.mes.t);
+                    while(filaMes.length<col)filaMes.push('');
+                    if(col-1>ini)merges.push({s:{r:0,c:ini},e:{r:0,c:col-1}});
+                });
+                const filas=[filaMes,filaNums];
                 lista.forEach((est,i)=>{
                     const fila=[i+1,est.apellidos||'',est.nombres||'',est.grado||'Sin grado',est.grupo||''];
                     bloques.forEach(b=>{
-                        const arr=b.notas[i],suma=arr.reduce((a,v)=>a+v,0);
-                        for(let k=0;k<b.slots;k++)fila.push(arr[k]===undefined?'':arr[k]);
-                        fila.push(arr.length?suma:'',arr.length,arr.length?Number((suma/arr.length).toFixed(2)):'');
+                        let suma=0,cantidad=0;
+                        b.evs.forEach(ev=>{
+                            const ca=calificaciones[est.id+'_'+ev.id]||{};
+                            const nota=ca.nota!==''&&ca.nota!==undefined&&ca.nota!==null?Number(ca.nota):'';
+                            const re=ca.reeval!==''&&ca.reeval!==undefined&&ca.reeval!==null?Number(ca.reeval):'';
+                            fila.push(nota,re);
+                            if(nota!==''){suma+=nota;cantidad++;}
+                            if(re!==''){suma+=re;cantidad++;}
+                        });
+                        fila.push(cantidad?suma:'',cantidad,cantidad?Number((suma/cantidad).toFixed(2)):'');
                     });
                     filas.push(fila);
                 });
-                const ws=XLSX.utils.aoa_to_sheet(filas);ws['!freeze']={xSplit:5,ySplit:1};
+                const ws=XLSX.utils.aoa_to_sheet(filas);
+                ws['!merges']=merges;
+                ws['!freeze']={xSplit:5,ySplit:2};
                 XLSX.utils.book_append_sheet(wb,ws,'grupo'+(gi+1));
             }
+            XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(leyenda),'Leyenda');
             const resumen=[['N.º','Grupo','Grado','Apellidos','Nombres','Cantidad de notas','Suma','Promedio','Notas < 3','Notas 3 a 3.99','Notas >= 4']];
             const todos=estudiantes.slice().sort((a,b)=>String(a.grupo).localeCompare(String(b.grupo),'es',{numeric:true})||String(a.apellidos).localeCompare(String(b.apellidos),'es'));
             let total=0,bajoTotal=0,medioTotal=0,altoTotal=0;
             todos.forEach((est,i)=>{
                 const arr=[];
                 evaluaciones.filter(ev=>(ev.grado||'Sin grado')===(est.grado||'Sin grado')&&(ev.grupo==='*'||(ev.grupo||'Sin grupo')===est.grupo)).forEach(ev=>{
-                    const c=calificaciones[est.id+'_'+ev.id]||{};
-                    if(c.nota!==''&&c.nota!==undefined&&c.nota!==null)arr.push(Number(c.nota));
-                    if(c.reeval!==''&&c.reeval!==undefined&&c.reeval!==null)arr.push(Number(c.reeval));
+                    const ca=calificaciones[est.id+'_'+ev.id]||{};
+                    if(ca.nota!==''&&ca.nota!==undefined&&ca.nota!==null)arr.push(Number(ca.nota));
+                    if(ca.reeval!==''&&ca.reeval!==undefined&&ca.reeval!==null)arr.push(Number(ca.reeval));
                 });
                 const suma=arr.reduce((a,v)=>a+v,0),bajo=arr.filter(v=>v<3).length,medio=arr.filter(v=>v>=3&&v<4).length,alto=arr.filter(v=>v>=4).length;
                 total+=arr.length;bajoTotal+=bajo;medioTotal+=medio;altoTotal+=alto;
