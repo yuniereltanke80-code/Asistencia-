@@ -46,12 +46,22 @@ jobs:
           test -s www/lib/lang/spa.traineddata.gz
           npx cap add android
 
-          # Asignar explícitamente los iconos propios en el manifiesto Android
-          sed -i 's#android:icon="@mipmap/ic_launcher"#android:icon="@mipmap/asistencia_launcher"#' android/app/src/main/AndroidManifest.xml
-          sed -i 's#android:roundIcon="@mipmap/ic_launcher_round"#android:roundIcon="@mipmap/asistencia_launcher_round"#' android/app/src/main/AndroidManifest.xml
-          if ! grep -q 'android:roundIcon=' android/app/src/main/AndroidManifest.xml; then
-            sed -i '/android:icon="@mipmap\/asistencia_launcher"/a\        android:roundIcon="@mipmap/asistencia_launcher_round"' android/app/src/main/AndroidManifest.xml
-          fi
+          # Fijar los atributos de icono directamente en el elemento application
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          p = Path("android/app/src/main/AndroidManifest.xml")
+          xml = p.read_text()
+          m = re.search(r'<application\\b[^>]*>', xml, re.S)
+          if not m:
+              raise SystemExit("No se encontró el elemento application del manifiesto")
+          tag = m.group(0)
+          tag = re.sub(r'\\s+android:icon="[^"]*"', '', tag)
+          tag = re.sub(r'\\s+android:roundIcon="[^"]*"', '', tag)
+          tag = tag[:-1] + ' android:icon="@mipmap/asistencia_launcher" android:roundIcon="@mipmap/asistencia_launcher_round">'
+          p.write_text(xml[:m.start()] + tag + xml[m.end():])
+          print("Manifiesto configurado con el icono personalizado.")
+          PY
           grep -q 'android:icon="@mipmap/asistencia_launcher"' android/app/src/main/AndroidManifest.xml
           grep -q 'android:roundIcon="@mipmap/asistencia_launcher_round"' android/app/src/main/AndroidManifest.xml
           mkdir -p android/app/src/main/res/mipmap-anydpi
