@@ -59,10 +59,9 @@ jobs:
               raise SystemExit("La etiqueta <application está incompleta")
           tag = xml[start:finish]
           import re
-          tag = re.sub(r'\\s+android:icon="[^"]*"', '', tag)
-          tag = re.sub(r'\\s+android:roundIcon="[^"]*"', '', tag)
+          tag = re.sub(r'\s+android:icon="[^"]*"', '', tag)
+          tag = re.sub(r'\s+android:roundIcon="[^"]*"', '', tag)
           tag += ' android:icon="@mipmap/asistencia_launcher" android:roundIcon="@mipmap/asistencia_launcher_round"'
-          xml = xml[:start] + tag + xml[finish:]
           p.write_text(xml)
           print("Iconos asignados en el manifiesto:", p)
           PY
