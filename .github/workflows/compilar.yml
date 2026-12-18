@@ -48,6 +48,11 @@ jobs:
           # Asignar explícitamente los iconos propios en el manifiesto Android
           sed -i 's#android:icon="@mipmap/ic_launcher"#android:icon="@mipmap/asistencia_launcher"#' android/app/src/main/AndroidManifest.xml
           sed -i 's#android:roundIcon="@mipmap/ic_launcher_round"#android:roundIcon="@mipmap/asistencia_launcher_round"#' android/app/src/main/AndroidManifest.xml
+          if ! grep -q 'android:roundIcon=' android/app/src/main/AndroidManifest.xml; then
+            sed -i '/android:icon="@mipmap\/asistencia_launcher"/a\        android:roundIcon="@mipmap/asistencia_launcher_round"' android/app/src/main/AndroidManifest.xml
+          fi
+          grep -q 'android:icon="@mipmap/asistencia_launcher"' android/app/src/main/AndroidManifest.xml
+          grep -q 'android:roundIcon="@mipmap/asistencia_launcher_round"' android/app/src/main/AndroidManifest.xml
           mkdir -p android/app/src/main/res/mipmap-anydpi
           cat > android/app/src/main/res/mipmap-anydpi/asistencia_launcher.xml <<'XML'
           <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
